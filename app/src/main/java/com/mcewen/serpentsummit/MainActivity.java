@@ -77,6 +77,14 @@ public class MainActivity extends Activity {
             }
         }
 
+        @JavascriptInterface public String loadCheckers() {
+            return getSharedPreferences("draughts_state", MODE_PRIVATE).getString("save", "");
+        }
+        @JavascriptInterface public void saveCheckers(String json) {
+            if (json != null && json.length() < 100000) {
+                getSharedPreferences("draughts_state", MODE_PRIVATE).edit().putString("save", json).apply();
+            }
+        }
         @JavascriptInterface public void toggleFullscreen() {
             runOnUiThread(() -> {
                 fullscreen = !fullscreen;

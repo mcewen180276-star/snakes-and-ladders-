@@ -50,16 +50,16 @@ jobs:
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_SIGNING_FILE"
             chmod 600 "$ANDROID_SIGNING_FILE"
             gradle :app:assembleRelease --no-daemon
-            cp app/build/outputs/apk/release/app-release.apk out/Serpent-Summit-V1.0.0.apk
+            cp app/build/outputs/apk/release/app-release.apk out/Serpent-Summit-V1.1.0.apk
             rm -f "$ANDROID_SIGNING_FILE"
           else
             gradle :app:assembleDebug --no-daemon
-            cp app/build/outputs/apk/debug/app-debug.apk out/Serpent-Summit-V1.0.0.apk
+            cp app/build/outputs/apk/debug/app-debug.apk out/Serpent-Summit-V1.1.0.apk
           fi
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.android/sdk}}"
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs out/Serpent-Summit-V1.0.0.apk
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs out/Serpent-Summit-V1.1.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Serpent-Summit-V1.0.0
-          path: out/Serpent-Summit-V1.0.0.apk
+          name: Serpent-Summit-V1.1.0
+          path: out/Serpent-Summit-V1.1.0.apk
           if-no-files-found: error
