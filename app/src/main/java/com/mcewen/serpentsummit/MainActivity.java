@@ -1,6 +1,17 @@
 package com.mcewen.serpentsummit;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+import android.widget.Toast;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import org.json.JSONObject;
+import org.json.JSONArray;
+import java.util.concurrent.atomic.AtomicBoolean;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,6 +28,10 @@ import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private LanServer lanServer;
+    private final AtomicBoolean checkingUpdate = new AtomicBoolean(false);
+    private static final String RELEASES = "https://github.com/mcewen180276-star/snakes-and-ladders-/releases/";
+    private static final String RELEASE_API = "https://api.github.com/repos/mcewen180276-star/snakes-and-ladders-/releases/latest";
     private boolean fullscreen = false;
     private boolean exiting = false;
 
@@ -60,14 +75,69 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url=request.getUrl().toString();
-                return !url.startsWith("file:///android_asset/game/");
+                return !(url.startsWith("file:///android_asset/game/") || (lanServer!=null && url.startsWith(lanServer.origin()+"/")));
             }
         });
         webView.loadUrl("file:///android_asset/game/index.html");
         applyFullscreen();
+        long last=getPreferences(MODE_PRIVATE).getLong("last_update_check",0);
+        if(System.currentTimeMillis()-last>24*60*60*1000L) checkForUpdates(false);
+    }
+
+    private void openMultiplayer(){
+        try {
+            if(lanServer==null) lanServer=new LanServer(getAssets());
+            webView.getSettings().setBlockNetworkLoads(false);
+            webView.loadUrl(lanServer.origin()+"/multiplayer.html");
+        }catch(Exception e){Toast.makeText(this,"Couldn't start multiplayer: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+    }
+    private void openOffline(){
+        webView.getSettings().setBlockNetworkLoads(true);
+        webView.loadUrl("file:///android_asset/game/index.html");
+    }
+    private void external(String url){
+        try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){Toast.makeText(this,"No browser available.",Toast.LENGTH_LONG).show();}
+    }
+    private static int compareVersions(String a,String b){
+        String[] aa=a.replaceFirst("^[vV]","").split("\\."), bb=b.replaceFirst("^[vV]","").split("\\.");
+        for(int i=0;i<Math.max(aa.length,bb.length);i++){int x=i<aa.length?Integer.parseInt(aa[i]):0,y=i<bb.length?Integer.parseInt(bb[i]):0;if(x!=y)return Integer.compare(x,y);}return 0;
+    }
+    private void checkForUpdates(boolean manual){
+        if(!checkingUpdate.compareAndSet(false,true)){if(manual)Toast.makeText(this,"Checking for updates…",Toast.LENGTH_SHORT).show();return;}
+        new Thread(()->{
+            String message=null,download=null,version=null;HttpURLConnection conn=null;
+            try{
+                conn=(HttpURLConnection)new URL(RELEASE_API).openConnection();conn.setConnectTimeout(8000);conn.setReadTimeout(8000);conn.setRequestProperty("User-Agent","SerpentSummit-Android");conn.setRequestProperty("Accept","application/vnd.github+json");
+                int status=conn.getResponseCode();
+                if(status==404){message="No published release yet. Check GitHub Actions for the latest APK.";}
+                else if(status!=200){throw new Exception("GitHub HTTP "+status);}
+                else{
+                    ByteArrayOutputStream buf=new ByteArrayOutputStream();try(InputStream in=conn.getInputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){buf.write(b,0,n);if(buf.size()>512000)throw new Exception("Release response too large");}}
+                    JSONObject r=new JSONObject(buf.toString("UTF-8"));String tag=r.optString("tag_name");
+                    String installed=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+                    if(!tag.matches("[vV]?[0-9]+(\\.[0-9]+){1,3}"))throw new Exception("Unsupported release version");
+                    if(compareVersions(tag,installed)>0){
+                        JSONArray assets=r.optJSONArray("assets");if(assets!=null)for(int i=0;i<assets.length();i++){JSONObject a=assets.getJSONObject(i);String u=a.optString("browser_download_url");if(a.optString("name").endsWith(".apk")&&u.startsWith(RELEASES+"download/")){download=u;version=tag;break;}}
+                        if(download==null)message="A newer release exists, but its APK is not available yet.";
+                    }else message="Serpent Summit "+installed+" is up to date.";
+                }
+                getPreferences(MODE_PRIVATE).edit().putLong("last_update_check",System.currentTimeMillis()).apply();
+            }catch(Exception e){message="Couldn't check for updates. Check your internet connection and try again.";}
+            finally{if(conn!=null)conn.disconnect();checkingUpdate.set(false);}
+            final String msg=message,link=download,ver=version;
+            runOnUiThread(()->{if(isFinishing()||isDestroyed())return;if(link!=null)new AlertDialog.Builder(this).setTitle("Serpent Summit "+ver+" available").setMessage("Download the new APK, then open it and approve Android's installation prompt. Your existing games and settings are kept when the signing key matches.").setPositiveButton("Download APK",(d,w)->external(link)).setNegativeButton("Later",null).show();else if(manual)new AlertDialog.Builder(this).setTitle("Check for updates").setMessage(msg).setPositiveButton("OK",null).show();});
+        },"Serpent update").start();
     }
 
     public final class GameControls {
+        @JavascriptInterface public void openMultiplayer(){runOnUiThread(()->MainActivity.this.openMultiplayer());}
+        @JavascriptInterface public void openOffline(){runOnUiThread(()->MainActivity.this.openOffline());}
+        @JavascriptInterface public String getLanAddress(){return lanServer==null?"":lanServer.inviteAddress();}
+        @JavascriptInterface public void checkUpdates(){runOnUiThread(()->checkForUpdates(true));}
+        @JavascriptInterface public void openLanGuest(String url){runOnUiThread(()->{
+            Uri u=Uri.parse(url);String h=u.getHost();
+            if("http".equals(u.getScheme())&&h!=null&&h.matches("(10\\.\\d+\\.\\d+\\.\\d+|127\\.\\d+\\.\\d+\\.\\d+|192\\.168\\.\\d+\\.\\d+|172\\.(1[6-9]|2[0-9]|3[01])\\.\\d+\\.\\d+)")&&u.getPort()>0&&"/multiplayer.html".equals(u.getPath())&&u.getUserInfo()==null)external(url);
+        });}
         @JavascriptInterface public String loadState() {
             return getSharedPreferences("game_state", MODE_PRIVATE).getString("save", "");
         }
@@ -149,6 +219,7 @@ public class MainActivity extends Activity {
             webView.destroy();
             webView = null;
         }
+        if(lanServer!=null){lanServer.close();lanServer=null;}
         super.onDestroy();
     }
 }

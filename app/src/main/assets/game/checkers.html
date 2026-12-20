@@ -3,7 +3,7 @@
 <body class="draughts" data-check-theme="walnut">
 <div class="app">
 <header><a class="brand" href="index.html" aria-label="Return to Snakes and Ladders"><span class="brandmark draughts-mark">♛</span><span><strong>SERPENT <em>SUMMIT</em></strong><small>BOARD GAMES · DRAUGHTS</small></span></a>
-<div class="headeractions"><button class="game-switch" id="snakesBtn" aria-label="Open Snakes and Ladders"><span>🐍</span><span class="game-switch-label">Snakes & Ladders</span></button><button class="icon-btn" id="soundCheck" aria-label="Toggle sound" title="Sound">♫</button><button class="ghost-btn" id="rulesCheck"><span>?</span> <span class="hd-label">How to play</span></button><button class="icon-btn" id="fullCheck" aria-label="Fullscreen" title="Fullscreen">⛶</button><button class="outline-btn" id="newCheck">New game</button></div></header>
+<div class="headeractions"><button class="game-switch network-entry" id="multiplayerBtn" aria-label="Wi-Fi and online multiplayer"><span>◉</span><span>Multiplayer</span></button><button class="game-switch" id="snakesBtn" aria-label="Open Snakes and Ladders"><span>🐍</span><span class="game-switch-label">Snakes & Ladders</span></button><button class="icon-btn" id="soundCheck" aria-label="Toggle sound" title="Sound">♫</button><button class="ghost-btn" id="rulesCheck"><span>?</span> <span class="hd-label">How to play</span></button><button class="icon-btn" id="fullCheck" aria-label="Fullscreen" title="Fullscreen">⛶</button><button class="outline-btn" id="newCheck">New game</button></div></header>
 <main class="check-main">
 <section class="check-stage" aria-label="Draughts board">
 <div class="check-heading"><div><div class="eyebrow"><span class="live-dot"></span> DRAUGHTS</div><h1>King's Crossing</h1></div><div class="check-heading-right"><span id="checkMode" class="mode-label">VS COMPUTER</span><span id="themeText" class="small">Walnut & ivory</span></div></div>
@@ -14,10 +14,10 @@
 <aside class="check-side sidebar">
 <section class="card check-turn"><div class="panel-label">CURRENT TURN <span id="moveNumber" class="subtle">TURN 1</span></div><div class="active-player"><div id="turnCounter" class="check-counter player-one"></div><div><h2 id="turnPlayer">Mike</h2><p id="turnMessage">Select a piece</p></div></div><p class="check-notice" id="captureMsg">Capture when you can.</p></section>
 <section class="card check-score"><div class="panel-label">PLAYERS</div><div id="checkPlayers"></div></section>
-<section class="card check-settings"><div class="panel-label">BOARD STYLE</div><div id="checkThemes" class="check-themes"></div><div class="check-extra"><button id="rulesSide" class="ghost-btn">Rules</button><button id="soundSide" class="ghost-btn">Sound on</button></div></section>
+<section class="card check-settings"><div class="panel-label">BOARD STYLE</div><div id="checkThemes" class="check-themes"></div><div class="check-extra"><button id="rulesSide" class="ghost-btn">Rules</button><button id="updateOffline" class="ghost-btn">Check for updates</button><button id="soundSide" class="ghost-btn">Sound on</button></div></section>
 <section class="card activity-panel check-history"><div class="panel-label">MOVE HISTORY <span class="activity-dot"></span></div><div id="checkLog" aria-live="polite"></div></section>
 </aside>
-</main><footer><span>English draughts · 8 × 8</span><span>Serpent Summit · Offline play</span><span>V1.1</span></footer>
+</main><footer><span>English draughts · 8 × 8</span><span>Serpent Summit · Offline play</span><span>V1.2</span></footer>
 </div>
 <dialog id="checkSetup"><form id="checkForm"><div class="dialog-top"><div><div class="eyebrow">KING'S CROSSING</div><h2>New draughts game</h2></div><button class="icon-btn" type="button" data-check-close="checkSetup" aria-label="Close">×</button></div>
 <label for="checkOpponent">Opponent</label><select id="checkOpponent"><option value="computer">Computer</option><option value="local">Two players on this device</option></select>
@@ -26,4 +26,4 @@
 <div id="difficultyWrap"><label for="checkDifficulty">Computer difficulty</label><select id="checkDifficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></div>
 <p class="muted">Player 1 goes first. Captures are compulsory. Every new game starts with 12 pieces each.</p><button class="primary" type="submit">Start game</button></form></dialog>
 <dialog id="checkRules"><div class="dialog-top"><h2>How to play</h2><button class="icon-btn" data-check-close="checkRules" aria-label="Close">×</button></div><ol class="rules-list"><li>Select a piece, then a highlighted dark square.</li><li>Regular pieces move one square diagonally forward.</li><li>Jump an opposing piece to capture it. If any capture is available, you must take a capture.</li><li>Continue jumping with the same piece when another capture is available.</li><li>Reach the far row to become a king. Your turn ends when crowned; kings move and capture in both directions.</li><li>Win when your opponent has no pieces or legal moves. An 80-move sequence without a capture or crowning is drawn; repeating the same full position three times also draws.</li></ol><button class="primary" data-check-close="checkRules">Let's play</button></dialog>
-<script src="draughts-engine.js"></script><script src="checkers.js"></script></body></html>
+<script src="draughts-engine.js"></script><script src="checkers.js"></script><script src="entry.js"></script></body></html>

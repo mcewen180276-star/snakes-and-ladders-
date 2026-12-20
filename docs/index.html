@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111e1c">
+<title>Serpent Summit — Snakes & Ladders</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+<header>
+  <a class="brand" href="#" aria-label="Serpent Summit home"><span class="brandmark">S</span><span><strong>SERPENT <em>SUMMIT</em></strong><small>SNAKES & LADDERS</small></span></a>
+  <div class="headeractions"><button class="game-switch network-entry" id="multiplayerBtn" aria-label="Wi-Fi and online multiplayer"><span>◉</span><span>Multiplayer</span></button><button id="checkersBtn" class="game-switch" aria-label="Open Draughts"><span>♟</span><span class="game-switch-label">Draughts</span></button><button id="soundBtn" class="icon-btn" title="Sound" aria-label="Toggle sound">♫</button><button id="rulesBtn" class="ghost-btn"><span>?</span> <span class="hd-label">How to play</span></button><button id="fullBtn" class="icon-btn" title="Fullscreen" aria-label="Toggle full screen">⛶</button><button id="themeBtn" class="icon-btn" title="Change theme" aria-label="Change theme">🎨</button><button id="setupBtn" class="outline-btn">New game</button></div>
+</header>
+<main>
+  <section class="stage" aria-label="Interactive 3D game board">
+    <div class="stage-heading"><div><div class="eyebrow"><span class="live-dot"></span> LIVE GAME</div><h1 id="boardTitle">The Lost Temple</h1><p id="boardSubtitle">A jungle adventure to the summit.</p></div><div class="stage-tag"><span class="mode-label" id="boardMode">RANDOM BOARD</span><span id="modeLabel">VS COMPUTER</span></div></div>
+    <canvas id="scene" aria-label="3D board with 100 squares, snakes, ladders and playing pieces" tabindex="0"></canvas>
+    <div id="sceneToast" class="scene-toast" aria-live="polite"></div>
+    <div id="winOverlay" class="win-overlay" hidden><div class="win-card"><div class="trophy">🏆</div><h2 id="winName"></h2><p>Reached the summit!</p><button id="rematch" class="primary">Play again</button><button id="winNew" class="ghost-btn">New game</button></div></div>
+    <div class="stage-toolbar"><div class="legend"><span><i class="legend-snake"></i> Snake</span><span><i class="legend-ladder"></i> Ladder</span></div><div class="view-controls"><button id="rotateLeft" aria-label="Rotate left" title="Rotate left">↶</button><button id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button><button id="resetView" aria-label="Reset camera" title="Reset camera">◎</button><button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button><button id="rotateRight" aria-label="Rotate right" title="Rotate right">↷</button></div><span class="view-hint">Drag to rotate · Pinch to zoom</span></div>
+  </section>
+  <aside class="sidebar">
+    <section class="turn-panel card">
+      <div class="panel-label">CURRENT TURN <span id="turnCount" class="subtle">ROUND 1</span></div>
+      <div class="active-player"><div id="activeAvatar" class="player-orb"></div><div><h2 id="activeName">Mike</h2><p id="activeInfo">Ready to roll</p></div></div>
+      <div class="dice-area">
+        <div class="dice-glow"></div>
+        <div class="dice-scene"><div id="dice" class="dice"><div class="face f1"><i></i></div><div class="face f2"><i></i><i></i></div><div class="face f3"><i></i><i></i><i></i></div><div class="face f4"><i></i><i></i><i></i><i></i></div><div class="face f5"><i></i><i></i><i></i><i></i><i></i></div><div class="face f6"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+        <span id="rollResult" class="dice-label">ROLL TO BEGIN</span>
+      </div>
+      <button id="rollBtn" class="primary roll-button"><span class="diceicon">⚄</span> ROLL DICE</button>
+      <p id="turnHint" class="turn-hint">Press the dice or spacebar to roll</p>
+    </section>
+    <section class="card players-panel"><div class="panel-label">PLAYERS <span id="playerCount" class="subtle">02</span></div><div id="players"></div></section>
+    <section class="card activity-panel"><div class="panel-label">GAME ACTIVITY <span class="activity-dot"></span></div><div id="log" aria-live="polite"></div></section>
+  </aside>
+</main>
+<footer><span id="finishLabel">Exact finish</span><span>Serpent Summit · Offline play</span><span id="gameTime">00:00</span></footer>
+</div>
+<dialog id="setupDialog"><form id="setupForm">
+  <div class="dialog-top"><div><div class="eyebrow">START AN ADVENTURE</div><h2>New game</h2></div><button type="button" data-close="setupDialog" class="icon-btn" aria-label="Close">×</button></div>
+  <label>Game mode</label><div class="mode-options"><button type="button" class="mode-option selected" data-mode="cpu"><b>🤖 vs Computer</b><small>Play solo against AI</small></button><button type="button" class="mode-option" data-mode="local"><b>👥 Local multiplayer</b><small>Share this screen</small></button></div>
+  <label for="count">Number of players</label><select id="count"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+  <div id="nameInputs"></div>
+  <label>Board theme</label><div class="themes" id="setupThemes"></div>
+  <label for="boardLayout">Board layout</label><select id="boardLayout"><option value="random">Random — new board each game</option><option value="classic">Classic — same board each game</option></select>
+  <label for="finishRule">Finish rule</label><select id="finishRule"><option value="exact">Exact roll — stay put if too high</option><option value="bounce">Bounce back — move excess squares back</option><option value="reach">Reach or pass 100 — win</option></select>
+  <p class="muted" id="finishExample" style="margin:7px 0 15px"></p>
+  <button type="submit" class="primary">Start game</button>
+</form></dialog>
+<dialog id="themeDialog"><div class="dialog-top"><div><div class="eyebrow">CUSTOMISE YOUR GAME</div><h2>Board &amp; counters</h2></div><button data-close="themeDialog" class="icon-btn" aria-label="Close">×</button></div><p class="muted">Switch themes at any time. Your players, positions and game progress stay the same.</p><div class="themes" id="liveThemes"></div><div class="theme-extras"><button id="themeSound" class="ghost-btn" type="button">Sound: On</button><button id="themeRules" class="ghost-btn" type="button">How to play</button><button id="updateOffline" class="ghost-btn" type="button">Check for updates</button></div><button class="primary" id="applyTheme" style="margin-top:16px">Apply theme</button></dialog><dialog id="rulesDialog"><div class="dialog-top"><h2>How to play</h2><button data-close="rulesDialog" class="icon-btn" aria-label="Close">×</button></div><ol class="rules-list"><li>Take turns rolling the dice and move your token forward.</li><li>Land at the foot of a ladder to climb to a higher square.</li><li>Land on a snake's head and slide down to its tail.</li><li>Roll a six for another turn, unless you win.</li><li>Reach square 100 first. Choose exact roll (stay put on an overshoot), bounce back (99 + 4 → 97), or reach/pass 100 (win). Random boards place fresh snakes and ladders every new game.</li></ol><p class="muted">Drag the board to rotate or tilt it. Use the + and − buttons, mouse wheel or pinch to zoom. Press Space to roll on desktop.</p><button class="primary" data-close="rulesDialog">Let's play</button></dialog>
+<script src="snake-rules.js"></script><script src="game.js"></script>
+<script src="entry.js"></script></body>
+</html>

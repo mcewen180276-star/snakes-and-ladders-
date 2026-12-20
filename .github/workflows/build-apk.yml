@@ -11,7 +11,7 @@ on:
       - '.github/workflows/build-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -45,21 +45,36 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
+          VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -1)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           if [[ -n "$KEYSTORE_BASE64" ]]; then
             export ANDROID_SIGNING_FILE="$RUNNER_TEMP/serpent-summit-signing.jks"
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_SIGNING_FILE"
             chmod 600 "$ANDROID_SIGNING_FILE"
             gradle :app:assembleRelease --no-daemon
-            cp app/build/outputs/apk/release/app-release.apk out/Serpent-Summit-V1.1.0.apk
+            cp app/build/outputs/apk/release/app-release.apk out/Serpent-Summit-V$VERSION.apk
             rm -f "$ANDROID_SIGNING_FILE"
           else
             gradle :app:assembleDebug --no-daemon
-            cp app/build/outputs/apk/debug/app-debug.apk out/Serpent-Summit-V1.1.0.apk
+            cp app/build/outputs/apk/debug/app-debug.apk out/Serpent-Summit-V$VERSION.apk
           fi
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.android/sdk}}"
-          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs out/Serpent-Summit-V1.1.0.apk
+          "$SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs out/Serpent-Summit-V$VERSION.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Serpent-Summit-V1.1.0
-          path: out/Serpent-Summit-V1.1.0.apk
+          name: Serpent-Summit-V${{ env.VERSION }}
+          path: out/Serpent-Summit-V${{ env.VERSION }}.apk
           if-no-files-found: error
+
+      - name: Publish APK for in-app updates
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -1)
+          TAG="v$VERSION"
+          APK="out/Serpent-Summit-V$VERSION.apk"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "Serpent Summit $VERSION" --notes "Android update. Download the APK and install over your existing version."
+          gh release upload "$TAG" "$APK" --clobber
