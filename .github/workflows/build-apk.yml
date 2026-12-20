@@ -1,0 +1,62 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'app/**'
+      - '*.gradle'
+      - 'gradle.properties'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Install Android SDK
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Restore development signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: serpent-summit-debug-signing-v1-${{ github.repository_id }}
+      - name: Build APK with release key if supplied
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            export ANDROID_SIGNING_FILE="$RUNNER_TEMP/serpent-summit-signing.jks"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_SIGNING_FILE"
+            chmod 600 "$ANDROID_SIGNING_FILE"
+            gradle :app:assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk out/Serpent-Summit-V1.0.0.apk
+            rm -f "$ANDROID_SIGNING_FILE"
+          else
+            gradle :app:assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk out/Serpent-Summit-V1.0.0.apk
+          fi
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs out/Serpent-Summit-V1.0.0.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Serpent-Summit-V1.0.0
+          path: out/Serpent-Summit-V1.0.0.apk
+          if-no-files-found: error
