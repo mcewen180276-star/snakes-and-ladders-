@@ -82,7 +82,10 @@ final class LanServer implements Closeable {
             if(id!=null)return new JSONObject().put("uid",id).put("token",existing);
             JSONObject members=r.data.getJSONObject("members");if(members.length()>=12)throw new HttpError(409,"Room is full.");
             String key=token();id=token();JSONObject m=member(body);
-            if(!r.data.getJSONObject("state").optString("status").equals("lobby"))m.put("role","tv");
+            JSONObject state=r.data.getJSONObject("state");
+            int playerCount=0;for(Iterator<String> keys=members.keys();keys.hasNext();){JSONObject member=members.optJSONObject(keys.next());if(member!=null&&"player".equals(member.optString("role")))playerCount++;}
+            int maxPlayers="snakes".equals(state.optString("kind"))?6:2;
+            if(!"lobby".equals(state.optString("status"))||playerCount>=maxPlayers)m.put("role","tv");
             members.put(id,m);r.tokens.put(key,id);return new JSONObject().put("uid",id).put("token",key);
         }
         String key=auth.startsWith("Bearer ")?auth.substring(7):"",id=r.tokens.get(key);
@@ -95,7 +98,7 @@ final class LanServer implements Closeable {
             if(m==null||!m.optString("role").equals("player"))throw new HttpError(403,"Spectators cannot play.");
             JSONObject req=body.getJSONObject("request");
             if(req.optInt("rev",-1)!=state.optInt("rev")||!state.optString("status").equals("playing")||req.toString().length()>200)throw new HttpError(409,"Turn changed. Try again.");
-            if(!req.optString("type").matches("roll|move"))throw new HttpError(400,"Invalid move.");
+            if(!req.optString("type").matches("roll|move|drop"))throw new HttpError(400,"Invalid move.");
             r.data.getJSONObject("requests").put(id,req);
         }else if(op.equals("/api/state")){
             if(!host)throw new HttpError(403,"Only the host can update the board.");

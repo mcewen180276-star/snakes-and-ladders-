@@ -8,32 +8,59 @@
         ".write": "auth != null && $code.matches(/^[A-Z0-9]{8}$/) && ((!data.exists() && newData.child('host').val() === auth.uid && newData.child('createdAt').val() <= now && newData.child('createdAt').val() >= now - 30000 && newData.child('state/status').val() === 'lobby' && newData.child('state/rev').val() === 0) || (data.exists() && data.child('host').val() === auth.uid && (!newData.exists() || (newData.child('host').val() === auth.uid && newData.child('createdAt').val() === data.child('createdAt').val()))))",
         ".validate": "newData.hasChildren(['host','createdAt','state','members']) && newData.child('host').isString() && newData.child('createdAt').isNumber() && newData.child('members').hasChild(newData.child('host').val())",
         "state": {
-          ".validate": "newData.hasChildren(['kind','theme','rule','layout','status','rev','active','log']) && (newData.child('kind').val() === 'snakes' || newData.child('kind').val() === 'checkers') && (newData.child('status').val() === 'lobby' || newData.child('status').val() === 'playing' || newData.child('status').val() === 'finished' || newData.child('status').val() === 'closed') && newData.child('rev').isNumber() && newData.child('rev').val() >= 0"
+          ".validate": "newData.hasChildren(['kind','theme','rule','layout','status','rev','active','log']) && (newData.child('kind').val() === 'snakes' || newData.child('kind').val() === 'checkers' || newData.child('kind').val() === 'four') && (newData.child('status').val() === 'lobby' || newData.child('status').val() === 'playing' || newData.child('status').val() === 'finished' || newData.child('status').val() === 'closed') && newData.child('rev').isNumber() && newData.child('rev').val() >= 0"
         },
         "members": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && data.parent().parent().exists() && data.parent().parent().child('createdAt').val() > now - 86400000 && (!newData.exists() || (!data.exists() && (data.parent().parent().child('state/status').val() === 'lobby' || newData.child('role').val() === 'tv')))",
             ".validate": "newData.hasChildren(['name','role','joinedAt']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 22 && (newData.child('role').val() === 'player' || newData.child('role').val() === 'tv') && newData.child('joinedAt').isNumber()",
-            "name": { ".validate": "newData.isString()" },
-            "role": { ".validate": "newData.isString()" },
-            "joinedAt": { ".validate": "newData.isNumber()" },
-            "$other": { ".validate": false }
+            "name": {
+              ".validate": "newData.isString()"
+            },
+            "role": {
+              ".validate": "newData.isString()"
+            },
+            "joinedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "requests": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('createdAt').val() > now - 86400000 && data.parent().parent().child('members').child($uid).child('role').val() === 'player' && data.parent().parent().child('state/status').val() === 'playing' && newData.child('rev').val() === data.parent().parent().child('state/rev').val()",
-            ".validate": "newData.hasChildren(['type','rev']) && (newData.child('type').val() === 'roll' || (newData.child('type').val() === 'move' && newData.hasChildren(['from','to']) && newData.child('from').isNumber() && newData.child('from').val() >= 0 && newData.child('from').val() < 64 && newData.child('to').isNumber() && newData.child('to').val() >= 0 && newData.child('to').val() < 64)) && newData.child('rev').isNumber()",
-            "type": { ".validate": "newData.isString()" },
-            "rev": { ".validate": "newData.isNumber()" },
-            "from": { ".validate": "newData.isNumber()" },
-            "to": { ".validate": "newData.isNumber()" },
-            "$other": { ".validate": false }
+            ".validate": "newData.hasChildren(['type','rev']) && (newData.child('type').val() === 'roll' || (newData.child('type').val() === 'drop' && newData.child('col').isNumber() && newData.child('col').val() >= 0 && newData.child('col').val() < 7) || (newData.child('type').val() === 'move' && newData.hasChildren(['from','to']) && newData.child('from').isNumber() && newData.child('from').val() >= 0 && newData.child('from').val() < 64 && newData.child('to').isNumber() && newData.child('to').val() >= 0 && newData.child('to').val() < 64)) && newData.child('rev').isNumber()",
+            "type": {
+              ".validate": "newData.isString()"
+            },
+            "rev": {
+              ".validate": "newData.isNumber()"
+            },
+            "from": {
+              ".validate": "newData.isNumber()"
+            },
+            "to": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            },
+            "col": {
+              ".validate": "newData.isNumber()"
+            }
           }
         },
-        "host": { ".validate": "newData.isString()" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        "host": {
+          ".validate": "newData.isString()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }

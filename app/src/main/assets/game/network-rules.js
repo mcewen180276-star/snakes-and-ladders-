@@ -1,17 +1,19 @@
 (function(root){
 'use strict';
 const S=typeof require==='function'?require('./snake-rules.js'):root.SnakeRules;
+const F=typeof require==='function'?require('./four-engine.js'):root.FourEngine;
 const D=typeof require==='function'?require('./draughts-engine.js'):root.DraughtsEngine;
 const colors=['#e9b552','#59c8e4','#e17e83','#a5d168','#c9a1f3','#fa9565'];
 const copy=x=>JSON.parse(JSON.stringify(x));
 function lobby(kind,theme,rule,layout){return {kind,theme,rule,layout,status:'lobby',rev:0,players:[],active:0,log:'Waiting for players.'}}
 function start(old,members){
  const list=Object.entries(members||{}).filter(([,m])=>m.role==='player').sort((a,b)=>a[1].joinedAt-b[1].joinedAt||a[0].localeCompare(b[0]));
- const max=old.kind==='checkers'?2:6;
- if(list.length<2||list.length>max)throw Error(old.kind==='checkers'?'Draughts needs exactly two players.':'Snakes & Ladders needs 2–6 players.');
+ const max=old.kind==='snakes'?6:2;
+ if(list.length<2||list.length>max)throw Error(old.kind==='snakes'?'Snakes & Ladders needs 2–6 players.':'This game needs exactly two players.');
  const s={...old,rev:old.rev+1,status:'playing',players:list.map(([uid,m],i)=>({uid,name:m.name,color:colors[i],pos:0})),active:0,log:'Game started!',winner:'',lastRoll:0,moveCount:0};
  delete s.lastMove;delete s.reps;delete s.quiet;
  if(s.kind==='snakes'){const b=s.layout==='classic'?S.classic():S.generate();s.ladders=b.ladders;s.snakes=b.snakes;}
+ else if(s.kind==='four'){s.board=F.initial();s.last=-1;s.winning=[];}
  else {s.board=D.initial();s.forced=-1;s.quiet=0;s.reps={[positionKey(s.board,0)]:1};}
  return s;
 }
@@ -33,6 +35,13 @@ function apply(old,uid,req,random=Math.random){
   s.lastMove={uid,from,steps:plan.steps,end:p.pos,transport};
   if(p.pos===100){s.status='finished';s.winner=uid;s.log=p.name+' reached the summit!'}
   else if(dice!==6)s.active=(s.active+1)%s.players.length;
+ }else if(s.kind==='four'){
+  if(req.type!=='drop'||!Number.isInteger(req.col))return null;
+  const side=s.active===0?1:-1,m=F.drop(s.board,req.col,side);if(!m)return null;
+  s.board=m.board;s.last=m.index;s.log=p.name+' dropped in column '+(req.col+1)+'.';
+  const w=F.win(s.board);if(w){s.winning=w.cells;s.status='finished';s.winner=uid;s.log=p.name+' connected four!'}
+  else if(!F.legal(s.board).length){s.status='finished';s.winner='draw';s.log='Board full — draw!'}
+  else s.active=1-s.active;
  }else{
   if(req.type!=='move'||!Number.isInteger(req.from)||!Number.isInteger(req.to))return null;
   let turn=s.active===0?1:-1,forced=s.forced>=0?s.forced:null;

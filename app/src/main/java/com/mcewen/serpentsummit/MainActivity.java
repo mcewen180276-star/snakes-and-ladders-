@@ -84,11 +84,11 @@ public class MainActivity extends Activity {
         if(System.currentTimeMillis()-last>24*60*60*1000L) checkForUpdates(false);
     }
 
-    private void openMultiplayer(){
+    private void openMultiplayer(String kind){
         try {
             if(lanServer==null) lanServer=new LanServer(getAssets());
             webView.getSettings().setBlockNetworkLoads(false);
-            webView.loadUrl(lanServer.origin()+"/multiplayer.html");
+            webView.loadUrl(lanServer.origin()+"/multiplayer.html#game="+("checkers".equals(kind)?"checkers":"four".equals(kind)?"four":"snakes"));
         }catch(Exception e){Toast.makeText(this,"Couldn't start multiplayer: "+e.getMessage(),Toast.LENGTH_LONG).show();}
     }
     private void openOffline(){
@@ -129,8 +129,36 @@ public class MainActivity extends Activity {
         },"Serpent update").start();
     }
 
+    private boolean validInvite(String url){
+        try{
+            Uri u=Uri.parse(url);String h=u.getHost(),f=u.getFragment();
+            if(h==null||f==null||u.getUserInfo()!=null)return false;
+            if("https".equals(u.getScheme())&&"mcewen180276-star.github.io".equalsIgnoreCase(h)&&"/snakes-and-ladders-/multiplayer.html".equals(u.getPath())&&f.startsWith("online="))return true;
+            return "http".equals(u.getScheme())&&h.matches("(10\\.\\d+\\.\\d+\\.\\d+|127\\.\\d+\\.\\d+\\.\\d+|192\\.168\\.\\d+\\.\\d+|172\\.(1[6-9]|2[0-9]|3[01])\\.\\d+\\.\\d+)")&&u.getPort()>0&&"/multiplayer.html".equals(u.getPath())&&f.startsWith("lan=");
+        }catch(Exception e){return false;}
+    }
     public final class GameControls {
-        @JavascriptInterface public void openMultiplayer(){runOnUiThread(()->MainActivity.this.openMultiplayer());}
+        @JavascriptInterface public void openMultiplayer(){runOnUiThread(()->MainActivity.this.openMultiplayer("snakes"));}
+        @JavascriptInterface public void openMultiplayerGame(String kind){runOnUiThread(()->MainActivity.this.openMultiplayer(kind));}
+        @JavascriptInterface public void shareInvite(String url){
+            if(url==null||url.length()>2000||!validInvite(url))return;
+            runOnUiThread(()->{
+                Intent intent=new Intent(Intent.ACTION_SEND);
+                intent.setType("text/plain");
+                intent.putExtra(Intent.EXTRA_SUBJECT,"Join my Serpent Summit game");
+                intent.putExtra(Intent.EXTRA_TEXT,"Join my Serpent Summit game! Open this link in your browser:\n"+url);
+                try{startActivity(Intent.createChooser(intent,"Share game invitation"));}catch(Exception e){Toast.makeText(MainActivity.this,"Unable to share. Try Copy link.",Toast.LENGTH_LONG).show();}
+            });
+        }
+        @JavascriptInterface public void copyInvite(String url){
+            if(url==null||url.length()>2000||!validInvite(url))return;
+            runOnUiThread(()->{
+                android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                if(clipboard!=null){clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Serpent Summit invite",url));Toast.makeText(MainActivity.this,"Game link copied",Toast.LENGTH_SHORT).show();}
+            });
+        }
+        @JavascriptInterface public String loadFour(){return getSharedPreferences("four_state",MODE_PRIVATE).getString("save","");}
+        @JavascriptInterface public void saveFour(String json){if(json!=null&&json.length()<100000)getSharedPreferences("four_state",MODE_PRIVATE).edit().putString("save",json).apply();}
         @JavascriptInterface public void openOffline(){runOnUiThread(()->MainActivity.this.openOffline());}
         @JavascriptInterface public String getLanAddress(){return lanServer==null?"":lanServer.inviteAddress();}
         @JavascriptInterface public void checkUpdates(){runOnUiThread(()->checkForUpdates(true));}

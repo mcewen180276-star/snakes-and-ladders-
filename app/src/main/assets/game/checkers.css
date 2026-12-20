@@ -19,3 +19,11 @@
  .check-board-frame{width:min(100%,calc(100dvh - 315px),650px)}
  .check-side{overflow-y:auto;scrollbar-width:thin}
 }
+/* Interactive 3D camera shared by offline and network draughts. */
+.camera-arena{touch-action:none;overscroll-behavior:contain;user-select:none;overflow:hidden;position:relative;min-width:0}
+.camera-arena .camera-frame{transform-origin:50% 50%;transition:none!important;will-change:transform}
+.camera-arena .check-board-frame.camera-frame{flex-shrink:0}
+.check-tools .view-controls{flex-shrink:0;gap:3px}.check-tools .view-controls button{min-width:30px;padding:4px}
+@media(max-width:560px){.check-tools{flex-wrap:wrap}.check-tools .view-controls{margin-left:auto}.check-tools .view-controls button{min-width:29px}}
+
+.camera-arena .check-cell:disabled{pointer-events:none}

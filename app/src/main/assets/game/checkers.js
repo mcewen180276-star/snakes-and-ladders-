@@ -51,7 +51,7 @@ function render(){
   if(v){let piece=document.createElement('span');piece.className='check-disk '+(v>0?'player-one':'player-two')+(Math.abs(v)===2?' king':'');piece.setAttribute('aria-hidden','true');btn.append(piece)}
   btn.onclick=()=>clickSquare(pos);pieces.push(btn);
  }
- board.replaceChildren(...pieces);$('boardFrame').classList.toggle('flat',state.flat);
+ board.replaceChildren(...pieces);
  const players=[1,-1].map((side,i)=>{let p=document.createElement('div');p.className='check-player'+(state.winner===null&&state.turn===side?' is-turn':'');let disk=document.createElement('span');disk.className='check-counter '+(side===1?'player-one':'player-two');let info=document.createElement('div');info.className='check-player-info';let n=document.createElement('b');n.textContent=name(side);let kind=document.createElement('small');let kings=state.board.filter(v=>v===side*2).length;kind.textContent=kings+' king'+(kings===1?'':'s')+(state.mode==='computer'&&side===-1?' · AI':'');info.append(n,kind);let stats=document.createElement('div');stats.className='check-player-stats';stats.textContent=state.board.filter(v=>E.side(v)===side).length;let sub=document.createElement('small');sub.textContent='pieces';stats.append(sub);p.append(disk,info,stats);return p});
  $('checkPlayers').replaceChildren(...players);
  $('checkLog').replaceChildren(...state.log.map(l=>{let row=document.createElement('div');row.className='log-entry';let glyph=document.createElement('span');glyph.textContent=l.icon;let text=document.createElement('span');text.textContent=l.text;row.append(glyph,text);return row}));
@@ -87,13 +87,13 @@ function closeDialog(id){$(id).close();scheduleAI()}
 function opponentChange(){const local=$('checkOpponent').value==='local';$('checkName2Wrap').hidden=!local;$('checkName2').required=local;$('difficultyWrap').hidden=local}
 $('newCheck').onclick=()=>{$('checkOpponent').value=state.mode;$('checkName1').value=state.names[0];$('checkName2').value=state.mode==='local'?state.names[1]:'Player 2';$('checkDifficulty').value=state.difficulty;opponentChange();openDialog('checkSetup')};
 $('checkOpponent').onchange=opponentChange;
-$('checkForm').onsubmit=e=>{e.preventDefault();let mode=$('checkOpponent').value,names=[$('checkName1').value.trim()||'Player 1',mode==='computer'?'Computer':$('checkName2').value.trim()||'Player 2'];$('checkSetup').close();newGame({mode,names,difficulty:$('checkDifficulty').value,theme:state.theme,sound:state.sound,flat:state.flat,flipped:state.flipped})};
-$('checkAgain').onclick=()=>newGame({mode:state.mode,names:state.names,difficulty:state.difficulty,theme:state.theme,sound:state.sound,flat:state.flat,flipped:state.flipped});
+$('checkForm').onsubmit=e=>{e.preventDefault();let mode=$('checkOpponent').value,names=[$('checkName1').value.trim()||'Player 1',mode==='computer'?'Computer':$('checkName2').value.trim()||'Player 2'];$('checkSetup').close();newGame({mode,names,difficulty:$('checkDifficulty').value,theme:state.theme,sound:state.sound,flat:state.flat,flipped:state.flipped,camera:state.camera})};
+$('checkAgain').onclick=()=>newGame({mode:state.mode,names:state.names,difficulty:state.difficulty,theme:state.theme,sound:state.sound,flat:state.flat,flipped:state.flipped,camera:state.camera});
 $('checkCloseWin').onclick=()=>{showResult=false;render()};
 $('rulesCheck').onclick=$('rulesSide').onclick=()=>openDialog('checkRules');
 document.querySelectorAll('[data-check-close]').forEach(b=>b.onclick=()=>closeDialog(b.dataset.checkClose));document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',scheduleAI));
 $('flipBoard').onclick=()=>{state.flipped=!state.flipped;render();save()};
-$('tiltBoard').onclick=()=>{state.flat=!state.flat;render();save()};
+$('tiltBoard').onclick=()=>camera.action('flat');document.querySelectorAll('[data-check-camera]').forEach(b=>b.onclick=()=>camera.action(b.dataset.checkCamera));
 $('soundSide').onclick=$('soundCheck').onclick=()=>{state.sound=!state.sound;save();render();if(state.sound)beep(550,.12)};
 $('fullCheck').onclick=async()=>{if(window.AndroidGame?.toggleFullscreen){window.AndroidGame.toggleFullscreen();return}try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}};
 function goSnakes(){leaving=true;clearTimeout(aiTimer);save();location.href='index.html'}
@@ -104,3 +104,4 @@ window.saveGame=save;
 window.addEventListener('pagehide',()=>{leaving=true;clearTimeout(aiTimer);save()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(aiTimer);save()}else scheduleAI()});
 if(!load())newGame(defaults);else{note('Game resumed.','✦');render();scheduleAI()}
+const camera=BoardCamera.attach($('checkArena'),$('boardFrame'),{initial:state.camera||(state.flat?{pitch:0,yaw:0}:{}),onChange:v=>{state.camera=v;state.flat=v.pitch===0}});
