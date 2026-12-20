@@ -91,9 +91,11 @@ public class MainActivity extends Activity {
             webView.loadUrl(lanServer.origin()+"/multiplayer.html#game="+("checkers".equals(kind)?"checkers":"four".equals(kind)?"four":"snakes"));
         }catch(Exception e){Toast.makeText(this,"Couldn't start multiplayer: "+e.getMessage(),Toast.LENGTH_LONG).show();}
     }
-    private void openOffline(){
+    private void openOffline(){openOffline("snakes");}
+    private void openOffline(String kind){
         webView.getSettings().setBlockNetworkLoads(true);
-        webView.loadUrl("file:///android_asset/game/index.html");
+        String page="four".equals(kind)?"four.html":"checkers".equals(kind)?"checkers.html":"index.html";
+        webView.loadUrl("file:///android_asset/game/"+page);
     }
     private void external(String url){
         try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){Toast.makeText(this,"No browser available.",Toast.LENGTH_LONG).show();}
@@ -160,6 +162,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String loadFour(){return getSharedPreferences("four_state",MODE_PRIVATE).getString("save","");}
         @JavascriptInterface public void saveFour(String json){if(json!=null&&json.length()<100000)getSharedPreferences("four_state",MODE_PRIVATE).edit().putString("save",json).apply();}
         @JavascriptInterface public void openOffline(){runOnUiThread(()->MainActivity.this.openOffline());}
+        @JavascriptInterface public void openOfflineGame(String kind){runOnUiThread(()->MainActivity.this.openOffline(kind));}
+        @JavascriptInterface public boolean closeLocalRoom(String code,String token){
+            LanServer local=lanServer;
+            return local!=null&&local.closeOwnedRoom(code,token);
+        }
         @JavascriptInterface public String getLanAddress(){return lanServer==null?"":lanServer.inviteAddress();}
         @JavascriptInterface public void checkUpdates(){runOnUiThread(()->checkForUpdates(true));}
         @JavascriptInterface public void openLanGuest(String url){runOnUiThread(()->{

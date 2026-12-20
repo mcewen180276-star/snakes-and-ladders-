@@ -115,5 +115,12 @@ final class LanServer implements Closeable {
         String h="HTTP/1.1 "+status+" "+reason+"\r\nContent-Type: "+type+"\r\nContent-Length: "+data.length+"\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseio.com https://*.firebasedatabase.app; img-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'\r\n\r\n";
         out.write(h.getBytes(StandardCharsets.UTF_8));out.write(data);out.flush();
     }
+    synchronized boolean closeOwnedRoom(String code,String token){
+        if(code==null||token==null||!code.matches("[A-Z0-9]{8}"))return false;
+        Room room=rooms.get(code);if(room==null)return true;
+        String uid=room.tokens.get(token);
+        if(uid==null||!uid.equals(room.data.optString("host")))return false;
+        rooms.remove(code);return true;
+    }
     @Override public void close(){running=false;try{server.close();}catch(IOException ignored){}workers.shutdownNow();synchronized(this){rooms.clear();}}
 }

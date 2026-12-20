@@ -1,11 +1,18 @@
-# Serpent Summit — Android V1.3.0
+# Serpent Summit — Android V1.3.1
 Three original board games, playable offline, over local Wi-Fi or remotely online.
 
-## Install V1.3
+## Install V1.3.1
 1. Extract this complete source ZIP into your existing GitHub repository, **mcewen180276-star/snakes-and-ladders-**. Upload/replace files at the repository root. Keep the hidden `.github` folder, `app`, `docs`, Gradle files and `firebase.rules.json`.
 2. Open **Actions → Build Android APK → Run workflow** (a push to main/master also starts a build).
-3. When the run is green, download the Serpent-Summit-V1.3.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
+3. When the run is green, download the Serpent-Summit-V1.3.1 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
 4. The workflow also attempts to publish a GitHub Release. If this step fails, the APK artifact is still available. Give GitHub Actions repository Contents read/write (Settings → Actions → General → Workflow permissions) if necessary.
+
+## V1.3.1 — Multiplayer navigation fix
+- Mobile toolbar uses dedicated Back, compact title, options menu, and visible Leave controls with no overlapping text. Fullscreen, updates, and TV view live in the options menu.
+- Room player count and Start game are above the invite controls. The invite panel is compact.
+- Android's suppressed browser confirm no longer blocks leaving or returning to the lobby. A solo host leaves immediately; when others are connected, a visible in-app confirmation protects their match.
+- Leave and Android Back return to the selected offline game. Local host room removal is native and immediate, with a bounded fallback for slow online connections. Guests can leave even during play; their host can then return to the lobby and start again.
+- Existing games, saved data, app identity, signing, update checking, and Firebase rules are retained.
 
 ## What's new in V1.3
 - **Four in a Row**: an original themed 7×6 disc-drop strategy game. Play against three AI difficulties, locally with two players, or in Wi-Fi and online rooms. Horizontal, vertical and diagonal wins, draws, falling discs, four themes, and independent autosave. TV mode is also supported.
@@ -53,7 +60,7 @@ Pages generally requires a public repository on GitHub Free. The app's updater a
 Optional convenience: edit `docs/firebase-config.js` with your web API key and database URL so TV users can open the short Pages URL, select Online → Join a room → TV / spectator, and type only the eight-character room code, without entering those long Firebase values. To prefill the configuration in Android builds too, edit the identical file in `app/src/main/assets/game/`. Never put account passwords, refresh tokens, keys for server/service accounts or keystores in those files.
 
 ## Updating without losing saved games
-Retained Android application ID: **com.mcewen.serpentsummit**. New versionCode: **4**. New versionName: **1.3.0**.
+Retained Android application ID: **com.mcewen.serpentsummit**. New versionCode: **5**. New versionName: **1.3.1**.
 The existing repository-specific cached debug signing key and optional release signing secrets are maintained. Your APK must be signed with the same certificate as the installed APK. GitHub cache may expire; for guaranteed future updates, keep a private backup of the exact original signing keystore. Do not switch signing keys for an existing installation. If you used a release key, retain its existing GitHub Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_SIGNING_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Never commit private signing material.
 Builds automatically upload their APK to a matching versioned GitHub Release, allowing installed versions to discover updates (public repo required). Increment versionCode and versionName in app/build.gradle for future releases. Release asset is downloaded through the browser; Android, rather than this app, controls the installation and certificate verification.
 

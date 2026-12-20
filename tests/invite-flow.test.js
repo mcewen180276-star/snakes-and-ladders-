@@ -10,24 +10,26 @@ class Node {
  setAttribute(){} addEventListener(){} focus(){} select(){} closest(){return null}
 }
 class Leaf {constructor(){this.textContent=''}}
-let room=null,ids={},count=0,rooms={},shared='',copied='';
+let room=null,ids={},count=0,rooms={},shared='',copied='',closed=0,departed=0,navigated='',stallCleanup=false;
 function fetch(url,opt){
  const parsed=new URL(url,'http://192.168.1.12:8765'),op=parsed.pathname.split('/').pop(),body=opt.body?JSON.parse(opt.body):{},token=opt.headers?.Authorization?.slice(7),id=ids[token];let result={ok:true};
  if(op==='create'||op==='join'){let uid='user'+(++count),t='token'+count;ids[t]=uid;if(op==='create'){room={host:uid,state:body.state,members:{},requests:{}};rooms[body.code]=room;}else room=rooms[body.code];assert(room);room.members[uid]={name:body.name,role:body.role,joinedAt:count};result={uid,token:t};}
  else if(op==='room')result=rooms[parsed.searchParams.get('code')];
  else if(op==='request')room.requests[id]=body.request;
  else if(op==='state'){room.state=structuredClone(body.state);room.requests={}}
+ else if(op==='close'){if(stallCleanup)return new Promise(()=>{});delete rooms[body.code];closed++;}
+ else if(op==='leave'){if(stallCleanup)return new Promise(()=>{});delete room.members[id];delete room.requests[id];departed++;}
  return Promise.resolve({ok:true,json:async()=>structuredClone(result)});
 }
 const pendingTimers=new Set();
 function client(url,android=false){
  const idsFromHtml=[...read('multiplayer.html').matchAll(/id="([^"]+)"/g)].map(m=>m[1]),nodes=Object.fromEntries(idsFromHtml.map(id=>[id,new Node()])),loc=new URL(url);
- for(let id of ['room','leave','lobby','play','fourStage','checkStage','start','rematch','resetRoom','manualJoin'])nodes[id].hidden=true;nodes.start.disabled=true;
+ for(let id of ['room','leave','lobby','play','fourStage','checkStage','start','rematch','resetRoom','manualJoin','netMenu','tvToggle','actionOverlay'])nodes[id].hidden=true;nodes.start.disabled=true;
  Object.assign(nodes.kind,{value:'snakes'});Object.assign(nodes.role,{value:'player'});Object.assign(nodes.theme,{value:'jungle'});Object.assign(nodes.rule,{value:'exact'});Object.assign(nodes.layout,{value:'random'});Object.assign(nodes.checkTheme,{value:'walnut'});Object.assign(nodes.netFourTheme,{value:'lagoon'});
  const storage=new Map(),document={getElementById:id=>nodes[id],body:new Node(),createElement:()=>new Node(),querySelectorAll:()=>[],execCommand:()=>true};
- const context={console,document,location:loc,URL,URLSearchParams,crypto,AbortController,NetworkRules,DraughtsEngine,FourEngine,NetBoard:{set(){},refresh(){},view(){}},BoardCamera:{attach:()=>({action(){}})},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch,navigator:{},confirm:()=>true,setTimeout:(fn,ms)=>{const t=setTimeout(()=>{pendingTimers.delete(t);fn()},ms);pendingTimers.add(t);return t},clearTimeout:t=>{clearTimeout(t);pendingTimers.delete(t)}};
- if(android)context.AndroidGame={getLanAddress:()=>loc.origin,shareInvite:url=>{shared=url},copyInvite:url=>{copied=url},toggleFullscreen(){},checkUpdates(){},openOffline(){},openLanGuest(){}};
- context.window=context;vm.createContext(context);vm.runInContext(read('four-view.js'),context);vm.runInContext(read('multiplayer.js'),context);return nodes;
+ const context={console,document,location:loc,URL,URLSearchParams,crypto,AbortController,NetworkRules,DraughtsEngine,FourEngine,NetBoard:{set(){},refresh(){},view(){}},BoardCamera:{attach:()=>({action(){}})},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch,navigator:{},confirm:()=>{throw Error('JS confirm is unavailable in Android WebView')},setTimeout:(fn,ms)=>{const t=setTimeout(()=>{pendingTimers.delete(t);fn()},ms);pendingTimers.add(t);return t},clearTimeout:t=>{clearTimeout(t);pendingTimers.delete(t)}};
+ if(android)context.AndroidGame={getLanAddress:()=>loc.origin,shareInvite:url=>{shared=url},copyInvite:url=>{copied=url},toggleFullscreen(){},checkUpdates(){},openOffline(){navigated='snakes'},openOfflineGame(kind){navigated=kind},closeLocalRoom(code,token){if(stallCleanup)return false;if(rooms[code]&&rooms[code].host===ids[token]){delete rooms[code];closed++;return true}return false},openLanGuest(){}};
+ context.window=context;vm.createContext(context);vm.runInContext(read('four-view.js'),context);vm.runInContext(read('multiplayer.js'),context);nodes.nativeBack=()=>context.handleNativeBack();return nodes;
 }
 const wait=(fn,ms=4000)=>new Promise((resolve,reject)=>{let before=Date.now();function tick(){if(fn())resolve();else if(Date.now()-before>ms)reject(Error('wait timed out'));else setTimeout(tick,30)}tick()});
 (async()=>{
@@ -37,5 +39,20 @@ const wait=(fn,ms=4000)=>new Promise((resolve,reject)=>{let before=Date.now();fu
  const tv=client(host.tvLink.value);await wait(()=>!tv.room.hidden&&Object.values(room.members).some(m=>m.role==='tv'));assert.equal(Object.values(room.members).filter(m=>m.role==='tv').length,1);
  await wait(()=>host.start.disabled===false);await host.start.onclick();await wait(()=>!guest.play.hidden);assert.equal(room.state.kind,'four');assert.equal(room.state.players.length,2);assert(!host.fourStage.hidden);let button=host.netFourBoard.children[0].children[3];assert(!button.disabled);button.onclick();await wait(()=>room.state.board[38]===1);await wait(()=>!guest.netFourBoard.children[0].children[2].disabled);guest.netFourBoard.children[0].children[2].onclick();await wait(()=>room.state.board[37]===-1);assert(tv.netFourBoard.children[0].children.every(b=>b.disabled));
  const online=client('https://mcewen180276-star.github.io/snakes-and-ladders-/multiplayer.html#online=ABCDEFGH&db=https%3A%2F%2Fabc-default-rtdb.firebaseio.com&key=AIza12345678901234567890&role=player');assert(online.netModes.hidden&&online.netTabs.hidden&&online.joinOptions.hidden&&online.onlineOptions.hidden);assert.equal(online.db.value,'https://abc-default-rtdb.firebaseio.com');assert.equal(online.roomSubmit.textContent,'Join game');
- console.log('PASS: host preselects Four in a Row, Android Share/Copy invoked, link guest skips settings, TV autojoins spectator, two synchronized moves, online invite prefills config.');
+ // Host with guests receives a visible app dialog, not a suppressed native confirm.
+ host.leave.onclick();assert(!host.actionOverlay.hidden);assert.equal(host.actionTitle.textContent,'End this room?');
+ host.actionCancel.onclick();assert(host.actionOverlay.hidden);assert(!host.room.hidden);
+ // Android back opens the same action, and the confirm actually leaves.
+ assert(host.nativeBack());assert(!host.actionOverlay.hidden);await host.actionConfirm.onclick();assert(host.room.hidden&&host.leave.hidden);assert.equal(navigated,'four');assert.equal(closed,1);
+ await wait(()=>guest.room.hidden&&tv.room.hidden);
+ // Host alone leaves immediately and goes back to selected offline game, without confirmation.
+ const solo=client('http://192.168.1.12:8765/multiplayer.html#game=checkers',true);
+ await solo.roomForm.onsubmit({preventDefault(){}});assert(!solo.room.hidden);await solo.leave.onclick();assert(solo.room.hidden&&solo.actionOverlay.hidden);assert.equal(navigated,'checkers');assert.equal(closed,2);
+ // Failed / stalled cleanup can't trap the user: close locally after bounded deadline.
+ const offline=client('http://192.168.1.12:8765/multiplayer.html#game=four',true);
+ await offline.roomForm.onsubmit({preventDefault(){}});stallCleanup=true;const before=Date.now();await offline.leave.onclick();assert(Date.now()-before<2500);assert(offline.room.hidden);assert.equal(navigated,'four');stallCleanup=false;
+ // Guest actively leaving removes its membership; host still has lobby controls.
+ const another=client('http://192.168.1.12:8765/multiplayer.html#game=four',true);await another.roomForm.onsubmit({preventDefault(){}});const other=client(another.playerLink.value);await other.roomForm.onsubmit({preventDefault(){}});await wait(()=>another.start.disabled===false);await another.start.onclick();await wait(()=>!other.play.hidden);await other.leave.onclick();assert(other.room.hidden);assert.equal(departed,1);assert(Object.keys(room.members).length===1);
+ await wait(()=>another.roomError.textContent.includes('A player left'));
+ console.log('PASS: invitations, two synchronized moves, TV viewer, host confirmation, cancel, native back, single-player instant leave, timeout fallback, active guest departure.');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{for(let t of pendingTimers)clearTimeout(t)});
