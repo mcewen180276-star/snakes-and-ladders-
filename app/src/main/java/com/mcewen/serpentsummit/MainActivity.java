@@ -1,6 +1,10 @@
 package com.mcewen.serpentsummit;
 
 import android.app.Activity;
+import android.app.Presentation;
+import android.hardware.display.DisplayManager;
+import android.view.Display;
+import android.provider.Settings;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
@@ -29,6 +33,8 @@ import android.widget.FrameLayout;
 public class MainActivity extends Activity {
     private WebView webView;
     private LanServer lanServer;
+    private Presentation tvPresentation;
+    private WebView tvWebView;
     private final AtomicBoolean checkingUpdate = new AtomicBoolean(false);
     private static final String RELEASES = "https://github.com/mcewen180276-star/snakes-and-ladders-/releases/";
     private static final String RELEASE_API = "https://api.github.com/repos/mcewen180276-star/snakes-and-ladders-/releases/latest";
@@ -88,13 +94,14 @@ public class MainActivity extends Activity {
         try {
             if(lanServer==null) lanServer=new LanServer(getAssets());
             webView.getSettings().setBlockNetworkLoads(false);
-            webView.loadUrl(lanServer.origin()+"/multiplayer.html#game="+("checkers".equals(kind)?"checkers":"four".equals(kind)?"four":"snakes"));
+            webView.loadUrl(lanServer.origin()+"/multiplayer.html#game="+("checkers".equals(kind)?"checkers":"four".equals(kind)?"four":"pontoon".equals(kind)?"pontoon":"snakes"));
         }catch(Exception e){Toast.makeText(this,"Couldn't start multiplayer: "+e.getMessage(),Toast.LENGTH_LONG).show();}
     }
     private void openOffline(){openOffline("snakes");}
     private void openOffline(String kind){
+        closeTv();getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         webView.getSettings().setBlockNetworkLoads(true);
-        String page="four".equals(kind)?"four.html":"checkers".equals(kind)?"checkers.html":"index.html";
+        String page="four".equals(kind)?"four.html":"checkers".equals(kind)?"checkers.html":"pontoon".equals(kind)?"pontoon.html":"index.html";
         webView.loadUrl("file:///android_asset/game/"+page);
     }
     private void external(String url){
@@ -139,7 +146,48 @@ public class MainActivity extends Activity {
             return "http".equals(u.getScheme())&&h.matches("(10\\.\\d+\\.\\d+\\.\\d+|127\\.\\d+\\.\\d+\\.\\d+|192\\.168\\.\\d+\\.\\d+|172\\.(1[6-9]|2[0-9]|3[01])\\.\\d+\\.\\d+)")&&u.getPort()>0&&"/multiplayer.html".equals(u.getPath())&&f.startsWith("lan=");
         }catch(Exception e){return false;}
     }
+    private void closeTv(){
+        Presentation old=tvPresentation;tvPresentation=null;
+        WebView oldView=tvWebView;tvWebView=null;
+        if(old!=null)try{old.dismiss();}catch(Exception ignored){}
+        if(oldView!=null){oldView.stopLoading();oldView.destroy();}
+    }
+    private boolean tvUrl(String url){
+        return url!=null&&url.length()<=2000&&validInvite(url)&&Uri.parse(url).getFragment().matches(".*(?:^|&)role=tv(?:&.*)?");
+    }
+    private void launchTv(Display display,String url){
+        try{
+            closeTv();
+            Presentation p=new Presentation(this,display);WebView v=new WebView(p.getContext());
+            v.setBackgroundColor(Color.rgb(16,26,24));v.getSettings().setJavaScriptEnabled(true);v.getSettings().setDomStorageEnabled(true);
+            v.getSettings().setAllowFileAccess(false);v.getSettings().setAllowContentAccess(false);
+            v.getSettings().setAllowFileAccessFromFileURLs(false);v.getSettings().setAllowUniversalAccessFromFileURLs(false);
+            // Viewer has no AndroidGame bridge; it receives public room state as a separate spectator.
+            v.setWebViewClient(new WebViewClient(){
+                @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){return !request.getUrl().toString().equals(url);}
+            });
+            p.setContentView(v);tvPresentation=p;tvWebView=v;
+            p.setOnDismissListener(dialog->{if(tvPresentation==p){tvPresentation=null;tvWebView=null;v.stopLoading();v.destroy();}});
+            p.show();v.loadUrl(url);
+        }catch(Exception e){closeTv();Toast.makeText(this,"Could not open an independent display. Use Smart View or the TV browser.",Toast.LENGTH_LONG).show();}
+    }
     public final class GameControls {
+        @JavascriptInterface public boolean showPresentation(String url){
+            if(!tvUrl(url))return false;
+            DisplayManager manager=(DisplayManager)getSystemService(DISPLAY_SERVICE);
+            Display[] displays=manager==null?new Display[0]:manager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION);
+            if(displays.length==0)return false;
+            Display display=displays[0];runOnUiThread(()->launchTv(display,url));return true;
+        }
+        @JavascriptInterface public void closePresentation(){runOnUiThread(()->closeTv());}
+        @JavascriptInterface public void setPrivateScreen(boolean on){
+            runOnUiThread(()->{if(on)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);});
+        }
+        @JavascriptInterface public void openCastSettings(){runOnUiThread(()->{
+            try{startActivity(new Intent(Settings.ACTION_CAST_SETTINGS));Toast.makeText(MainActivity.this,"Connect your TV, then return here. Tap Cast again for a separate display if available.",Toast.LENGTH_LONG).show();}
+            catch(Exception e){Toast.makeText(MainActivity.this,"Open Quick Settings and choose Smart View or Cast to connect your TV.",Toast.LENGTH_LONG).show();}
+        });}
+
         @JavascriptInterface public void openMultiplayer(){runOnUiThread(()->MainActivity.this.openMultiplayer("snakes"));}
         @JavascriptInterface public void openMultiplayerGame(String kind){runOnUiThread(()->MainActivity.this.openMultiplayer(kind));}
         @JavascriptInterface public void shareInvite(String url){
@@ -255,6 +303,7 @@ public class MainActivity extends Activity {
             webView = null;
         }
         if(lanServer!=null){lanServer.close();lanServer=null;}
+        closeTv();
         super.onDestroy();
     }
 }

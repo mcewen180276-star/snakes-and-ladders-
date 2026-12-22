@@ -8,7 +8,7 @@ const copy=x=>JSON.parse(JSON.stringify(x));
 function lobby(kind,theme,rule,layout){return {kind,theme,rule,layout,status:'lobby',rev:0,players:[],active:0,log:'Waiting for players.'}}
 function start(old,members){
  const list=Object.entries(members||{}).filter(([,m])=>m.role==='player').sort((a,b)=>a[1].joinedAt-b[1].joinedAt||a[0].localeCompare(b[0]));
- const max=old.kind==='snakes'?6:2;
+ const max=['snakes','pontoon'].includes(old.kind)?6:2;
  if(list.length<2||list.length>max)throw Error(old.kind==='snakes'?'Snakes & Ladders needs 2–6 players.':'This game needs exactly two players.');
  const s={...old,rev:old.rev+1,status:'playing',players:list.map(([uid,m],i)=>({uid,name:m.name,color:colors[i],pos:0})),active:0,log:'Game started!',winner:'',lastRoll:0,moveCount:0};
  delete s.lastMove;delete s.reps;delete s.quiet;

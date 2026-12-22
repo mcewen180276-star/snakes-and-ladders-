@@ -11,7 +11,7 @@ class Node {
 }
 class Leaf {constructor(){this.textContent=''}}
 let room=null,ids={},count=0,rooms={},shared='',copied='',closed=0,departed=0,navigated='',stallCleanup=false;
-const cloudRooms={},cloudStreams=new Set();let cloudCount=0,liveEvents=0,chatAllowed=true;
+const cloudRooms={},cloudPrivate={},lanPrivate={},cloudStreams=new Set();let cloudCount=0,liveEvents=0,chatAllowed=true;
 class MockEventSource {
  constructor(url){this.room=new URL(url).pathname.split('/')[2].replace(/\.json$/,'');this.listeners={};cloudStreams.add(this);setTimeout(()=>this.emit('put'),5)}
  addEventListener(name,fn){this.listeners[name]=fn}
@@ -21,8 +21,11 @@ class MockEventSource {
 function cloudFetch(parsed,opt){
  const reply=(data,ok=true)=>Promise.resolve({ok,status:ok?200:403,json:async()=>structuredClone(data)});
  if(parsed.hostname==='identitytoolkit.googleapis.com'){const id='cloud'+(++cloudCount);return reply({localId:id,idToken:id,refreshToken:id,expiresIn:'3600'})}
- const [,prefix,code,...tail]=parsed.pathname.replace(/\.json$/,'').split('/');assert.equal(prefix,'rooms');const method=opt.method||'GET',uid=parsed.searchParams.get('auth');
+ const [,prefix,code,...tail]=parsed.pathname.replace(/\.json$/,'').split('/');const method=opt.method||'GET',uid=parsed.searchParams.get('auth');
  const value=opt.body?JSON.parse(opt.body,(k,v)=>v&&v['.sv']==='timestamp'?Date.now():v):null;
+ if(prefix==='pontoonPrivate'){const r=cloudRooms[code],p=cloudPrivate[code];if(method!=='GET'||!r)return reply({error:'Permission denied'},false);if(r.host!==uid&&!(tail[0]==='views'&&tail[1]===uid&&r.members[uid]?.role==='player'))return reply({error:'Permission denied'},false);return reply(tail.reduce((o,k)=>o?.[k],p)||null)}
+ if(prefix===''&&method==='PATCH'){const entries=Object.entries(value);for(const [key] of entries){const [,c]=key.split('/');assert.equal(cloudRooms[c].host,uid)}for(const [key,v] of entries){const [base,c,last]=key.split('/');if(base==='pontoonPrivate'){if(v===null)delete cloudPrivate[c];else cloudPrivate[c]=v}else if(last==='state')cloudRooms[c].state=v;else if(v===null)delete cloudRooms[c];for(const stream of cloudStreams)if(stream.room===c)setTimeout(()=>stream.emit('patch'),5)}return reply(value)}
+ assert.equal(prefix,'rooms');
  let r=cloudRooms[code];
  if(method==='GET')return reply(tail.reduce((o,k)=>o?.[k],r)||null);
  if(tail[0]==='chat'&&(!chatAllowed||r?.members[uid]?.role!=='player'))return reply({error:'Permission denied'},false);
@@ -35,6 +38,9 @@ function fetch(url,opt){
  const parsed=new URL(url,'http://192.168.1.12:8765');if(parsed.protocol==='https:')return cloudFetch(parsed,opt);const op=parsed.pathname.split('/').pop(),body=opt.body?JSON.parse(opt.body):{},token=opt.headers?.Authorization?.slice(7),id=ids[token];let result={ok:true};
  if(op==='create'||op==='join'){let uid='user'+(++count),t='token'+count;ids[t]=uid;if(op==='create'){room={host:uid,state:body.state,members:{},requests:{},chat:{}};rooms[body.code]=room;}else room=rooms[body.code];assert(room);room.members[uid]={name:body.name,role:body.role,joinedAt:count};result={uid,token:t};}
  else if(op==='room')result=rooms[parsed.searchParams.get('code')];
+ else if(op==='pontoon'){assert.equal(room.host,id);room.state=structuredClone(body.state);room.requests={};lanPrivate[body.code]=body.private}
+ else if(op==='admin'){const c=parsed.searchParams.get('code');assert.equal(rooms[c].host,id);result=lanPrivate[c]?.admin||{}}
+ else if(op==='hand'){const c=parsed.searchParams.get('code');assert.equal(rooms[c].members[id].role,'player');result=lanPrivate[c]?.views[id]||{}}
  else if(op==='chat'){assert.equal(room.members[id].role,'player');room.chat[body.id]={uid:id,name:room.members[id].name,text:body.text,at:Date.now()}}
  else if(op==='request')room.requests[id]=body.request;
  else if(op==='state'){room.state=structuredClone(body.state);room.requests={}}
@@ -45,12 +51,12 @@ function fetch(url,opt){
 const pendingTimers=new Set();
 function client(url,android=false,live=true){
  const idsFromHtml=[...read('multiplayer.html').matchAll(/id="([^"]+)"/g)].map(m=>m[1]),nodes=Object.fromEntries(idsFromHtml.map(id=>[id,new Node()])),loc=new URL(url);
- for(let id of ['room','leave','lobby','play','fourStage','checkStage','start','rematch','resetRoom','manualJoin','netMenu','tvToggle','actionOverlay','chatToggle','chatPanel','chatBadge'])nodes[id].hidden=true;nodes.start.disabled=true;
+ for(let id of ['room','leave','lobby','play','fourStage','checkStage','start','rematch','resetRoom','manualJoin','netMenu','tvToggle','actionOverlay','chatToggle','chatPanel','chatBadge'])nodes[id].hidden=true;nodes.start.disabled=true;nodes.ptStart.value='100';nodes.ptMin.value='5';nodes.ptMax.value='25';
  Object.assign(nodes.kind,{value:'snakes'});Object.assign(nodes.role,{value:'player'});Object.assign(nodes.theme,{value:'jungle'});Object.assign(nodes.rule,{value:'exact'});Object.assign(nodes.layout,{value:'random'});Object.assign(nodes.checkTheme,{value:'walnut'});Object.assign(nodes.netFourTheme,{value:'lagoon'});
  const storage=new Map(),document={getElementById:id=>nodes[id],body:new Node(),createElement:()=>new Node(),querySelectorAll:()=>[],execCommand:()=>true};
- const context={console,document,location:loc,URL,URLSearchParams,crypto,AbortController,NetworkRules,DraughtsEngine,FourEngine,NetBoard:{set(){},refresh(){},view(){}},BoardCamera:{attach:()=>({action(){}})},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch,navigator:{},confirm:()=>{throw Error('JS confirm is unavailable in Android WebView')},setTimeout:(fn,ms)=>{const t=setTimeout(()=>{pendingTimers.delete(t);fn()},ms);pendingTimers.add(t);return t},clearTimeout:t=>{clearTimeout(t);pendingTimers.delete(t)}};
+ const context={console,document,PontoonEngine:require(path.join(folder,'pontoon-engine.js')),location:loc,URL,URLSearchParams,crypto,AbortController,NetworkRules,DraughtsEngine,FourEngine,NetBoard:{set(){},refresh(){},view(){}},BoardCamera:{attach:()=>({action(){}})},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch,navigator:{},confirm:()=>{throw Error('JS confirm is unavailable in Android WebView')},setTimeout:(fn,ms)=>{const t=setTimeout(()=>{pendingTimers.delete(t);fn()},ms);pendingTimers.add(t);return t},clearTimeout:t=>{clearTimeout(t);pendingTimers.delete(t)}};
  if(live)context.EventSource=MockEventSource;
- if(android)context.AndroidGame={getLanAddress:()=>loc.origin,shareInvite:url=>{shared=url},copyInvite:url=>{copied=url},toggleFullscreen(){},checkUpdates(){},openOffline(){navigated='snakes'},openOfflineGame(kind){navigated=kind},closeLocalRoom(code,token){if(stallCleanup)return false;if(rooms[code]&&rooms[code].host===ids[token]){delete rooms[code];closed++;return true}return false},openLanGuest(){}};
+ if(android)context.AndroidGame={getLanAddress:()=>loc.origin,shareInvite:url=>{shared=url},copyInvite:url=>{copied=url},toggleFullscreen(){},checkUpdates(){},openOffline(){navigated='snakes'},openOfflineGame(kind){navigated=kind},closeLocalRoom(code,token){if(stallCleanup)return false;if(rooms[code]&&rooms[code].host===ids[token]){delete rooms[code];closed++;return true}return false},openLanGuest(){},setPrivateScreen(on){nodes.secure=on},showPresentation(){return false},openCastSettings(){nodes.castOpened=true}};
  context.window=context;vm.createContext(context);vm.runInContext(read('four-view.js'),context);vm.runInContext(read('multiplayer.js'),context);nodes.nativeBack=()=>context.handleNativeBack();return nodes;
 }
 const wait=(fn,ms=4000)=>new Promise((resolve,reject)=>{let before=Date.now();function tick(){if(fn())resolve();else if(Date.now()-before>ms)reject(Error('wait timed out'));else setTimeout(tick,30)}tick()});
@@ -97,6 +103,28 @@ const wait=(fn,ms=4000)=>new Promise((resolve,reject)=>{let before=Date.now();fu
  const olderTV=client(onlineHost.tvLink.value,false,false);await wait(()=>!olderTV.room.hidden&&olderTV.chatForm.hidden,1800);assert.equal(olderTV.connection.textContent,'ONLINE · CONNECTED');assert(olderTV.netFourBoard.children[0].children.every(b=>b.disabled));
  onlineGuest.chatInput.value='Fallback message';await onlineGuest.chatForm.onsubmit({preventDefault(){}});await wait(()=>olderTV.chatMessages.children.some(n=>n.children[1]?.textContent==='Fallback message'),2200);
  assert(liveEvents>0);onlineHost.chatClose.onclick();onlineHost.leave.onclick();await onlineHost.actionConfirm.onclick();await wait(()=>onlineGuest.room.hidden&&olderTV.room.hidden,2200);assert(![...cloudStreams].some(s=>s.room===c));
+ // Run Pontoon on both backends; no face values in the public state until reveal.
+ for(const onlineMode of [false,true]){
+ const pHost=client('http://192.168.1.12:8765/multiplayer.html#game=pontoon',true);if(onlineMode){pHost.onlineMode.onclick();pHost.db.value='https://abc-default-rtdb.firebaseio.com';pHost.key.value='AIza12345678901234567890'}
+ await pHost.roomForm.onsubmit({preventDefault(){}});assert(!pHost.room.hidden,pHost.error.textContent);
+ const pGuest=client(pHost.playerLink.value);pGuest.name.value='Card friend';await pGuest.roomForm.onsubmit({preventDefault(){}});assert(!pGuest.room.hidden,pGuest.error.textContent);
+ const pTV=client(pHost.tvLink.value);await wait(()=>!pTV.room.hidden&&pHost.start.disabled===false);await pHost.start.onclick();
+ const code=new URLSearchParams(new URL(pHost.playerLink.value).hash.slice(1)).get(onlineMode?'online':'lan'),getRoom=()=>onlineMode?cloudRooms[code]:rooms[code];
+ await wait(()=>!pGuest.play.hidden);assert.equal(getRoom().state.kind,'pontoon');assert(!pHost.ptBetBtn.disabled);pHost.ptWager.value=26;pHost.ptBetBtn.onclick();assert(pHost.ptHint.textContent.includes('whole-number'));pHost.ptWager.value=10;pHost.ptBetBtn.onclick();await wait(()=>!pGuest.ptBetBtn.disabled&&!pGuest.ptBet.hidden);pGuest.ptWager.value=10;pGuest.ptBetBtn.onclick();
+ await wait(()=>getRoom().state.phase!=='betting');const state=getRoom().state;
+ if(state.status==='playing'){await wait(()=>pHost.ptHand.children.length===2&&pGuest.ptHand.children.length===2);assert(!state.players.some(p=>p.cards));assert(!state.dealerCards?.length);assert(pTV.ptOwn.hidden);assert.equal(pTV.ptHand.children.length,0);assert(pHost.secure);if(onlineMode){
+ const priv=cloudPrivate[code];const h=state.players[0].uid,g=state.players[1].uid;
+ assert.deepEqual(priv.views[h].cards,priv.admin.hands[h]);const denied=await cloudFetch(new URL('https://abc-default-rtdb.firebaseio.com/pontoonPrivate/'+code+'/views/'+h+'.json?auth='+g),{});assert(!denied.ok);
+ }
+ // Casting fallback hides the host's private hand and opens system casting settings.
+ pHost.castQuick.onclick();assert(!pHost.actionOverlay.hidden);await pHost.actionConfirm.onclick();assert(pHost.ptOwn.hidden&&pHost.castOpened&&!pHost.secure);pHost.tvToggle.onclick();
+ for(let i=0;i<2&&getRoom().state.status==='playing';i++){const who=getRoom().state.active===0?pHost:pGuest;await wait(()=>!who.ptStand.disabled&&!who.ptActions.hidden);const prev=getRoom().state.rev;who.ptStand.onclick();await wait(()=>getRoom().state.rev>prev)}
+ }
+ await wait(()=>getRoom().state.status==='finished'&&!pHost.rematch.hidden);assert(getRoom().state.players.every(p=>p.cards?.length>=2));await wait(()=>pTV.ptPlayers.children.some(n=>n.children[2]?.children?.length));assert(pTV.ptOwn.hidden);
+ const balances=getRoom().state.players.map(p=>p.balance);await pHost.rematch.onclick();await wait(()=>getRoom().state.round===2);assert.deepEqual(getRoom().state.players.map(p=>p.balance),balances);
+ pHost.leave.onclick();await pHost.actionConfirm.onclick();await wait(()=>pGuest.room.hidden&&pTV.room.hidden);if(onlineMode)assert(!cloudPrivate[code]);
+ }
+ console.log('PASS: Pontoon simulated LAN and Firebase, limits, private hand delivery, TV-only table, casting privacy switch, reveal, carried chips, private cleanup.');
  console.log('PASS: Firebase mock online live notifications, two turns, chat, denied-message retry, read-only TV, fallback polling and stream cleanup.');
  console.log('PASS: invitations, two synchronized moves, bidirectional chat/unread/spectator permissions, TV viewer, host confirmation, cancel, native back, single-player instant leave, timeout fallback, active guest departure.');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{for(let t of pendingTimers)clearTimeout(t)});

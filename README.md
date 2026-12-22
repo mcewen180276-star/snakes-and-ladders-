@@ -1,11 +1,22 @@
-# Serpent Summit — Android V1.4.0
-Three original board games, playable offline, over local Wi-Fi or remotely online.
+# Serpent Summit — Android V1.5.0
+Three original board games plus Pontoon / 21, with local Wi-Fi and remote online multiplayer.
 
-## Install V1.4.0
+## Install V1.5.0
 1. Extract this complete source ZIP into your existing GitHub repository, **mcewen180276-star/snakes-and-ladders-**. Upload/replace files at the repository root. Keep the hidden `.github` folder, `app`, `docs`, Gradle files and `firebase.rules.json`.
 2. Open **Actions → Build Android APK → Run workflow** (a push to main/master also starts a build).
-3. When the run is green, download the Serpent-Summit-V1.4.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
+3. When the run is green, download the Serpent-Summit-V1.5.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
 4. The workflow also attempts to publish a GitHub Release. If this step fails, the APK artifact is still available. Give GitHub Actions repository Contents read/write (Settings → Actions → General → Workflow permissions) if necessary.
+
+## V1.5.0 — Pontoon / 21 and Cast to TV
+- Choose Pontoon in the game picker or multiplayer game selector. Host a room with 2–6 players; the host may also be a non-playing spectator. Friends join using the existing links. The card game is multiplayer-only in this release.
+- Preset each player's starting balance, minimum bet and maximum bet (whole virtual chips). Defaults: 500 chips, minimum 5, maximum 50. Settings are remembered for the next room. Chips are purely pretend, with no money, deposits, purchases, prizes or cash-out.
+- Simplified 21: players place bets in turn, then twist (hit) or stick (stand). Aces count as 1 or 11; dealer automatically draws to 17. Going over 21 busts. A higher non-bust total beats the dealer; wins pay even money and ties refund the bet. No splits, doubling, buying cards, five-card trick or special natural payout in this first version.
+- Opponents and TV spectators see only public balances, bets, card backs and turn status until settlement, then all hands reveal. Selecting Next hand preserves chip balances; players below the minimum sit out. Return to lobby resets balances for a new session. Host must stay active.
+- Private card values and the shuffled deck are stored separately from the public room; only the trusted host can access the complete authoritative state, and each authenticated player can retrieve their own hand. The Android LAN server serves each player only their own card view. This is a trusted-friends game, not a competitive anti-cheat server. LAN HTTP is not encrypted, so use a trusted Wi-Fi network. Never mirror a private controller; use an independent viewer.
+- **Cast to TV** in the room lobby, match and options menu opens an independent public spectator display if Android exposes a compatible presentation display. Otherwise it opens Android Cast settings (or prompts to use Smart View / Cast in Quick Settings). Connect a TV, return and tap Cast again to try an independent display. Availability depends on phone, TV and Android. This is not a registered Google Cast receiver and does not guarantee a direct Chromecast session.
+- Pontoon switches to public TV mode before opening system mirroring. Android applies secure-window protection while displaying players' private cards. If the TV only mirrors the device, use a dedicated spectator phone/tablet for casting or the TV browser invite; a mirrored player cannot simultaneously show different private and public pictures. Do not mirror a player's web browser. The independent Android TV display and browser TV viewer only show public table data.
+- **Online update required:** publish the included V1.5 `firebase.rules.json` in Realtime Database → Rules before playing Pontoon online. Its separate private-data subtree grants host-only administration and per-player hand access. The host clears the private subtree on lobby reset/room closure. If rooms are abandoned, remove expired room and corresponding private subtree in Firebase console. Upload all files to the same GitHub repository, deploy updated `docs` to Pages and install the new APK. No new Firebase project or paid backend required.
+- Retained V1.4 chat, live notifications, previous games, package, signing, saved data and updater.
 
 ## V1.4.0 — Chat and quicker multiplayer
 - A small Chat button on the bottom right opens a drawer in the room lobby or during any of the three games. Close it to return to the board; an unread counter shows incoming messages. Chat is independent of turns.
@@ -32,7 +43,7 @@ Three original board games, playable offline, over local Wi-Fi or remotely onlin
 - All original offline saves, package identity, signing, and GitHub release update setup remain unchanged.
 
 ## Multiplayer features
-- All three games have network rooms. Snakes supports 2–6 players; draughts and Four in a Row require 2. TV spectators do not take a player slot.
+- All four games have network rooms. Snakes and Pontoon support 2–6 players; draughts and Four in a Row require 2. TV spectators do not take a player slot.
 - Room codes, invitation links, player names, synchronized board, turn and result; host starts the match and validates requests. Random snakes/ladders, all six themed counters, exact/bounce/reach rules and movement animation. Network draughts validates mandatory captures, multiple jumps, crowns and draws.
 - Large TV display, view-only spectator links, fullscreen. Phones remain the controllers.
 - All the previous offline modes and their saved games remain in the existing Android app.
@@ -67,9 +78,9 @@ Pages generally requires a public repository on GitHub Free. The app's updater a
 Optional convenience: edit `docs/firebase-config.js` with your web API key and database URL so TV users can open the short Pages URL, select Online → Join a room → TV / spectator, and type only the eight-character room code, without entering those long Firebase values. To prefill the configuration in Android builds too, edit the identical file in `app/src/main/assets/game/`. Never put account passwords, refresh tokens, keys for server/service accounts or keystores in those files.
 
 ## Updating without losing saved games
-Retained Android application ID: **com.mcewen.serpentsummit**. New versionCode: **6**. New versionName: **1.4.0**.
+Retained Android application ID: **com.mcewen.serpentsummit**. New versionCode: **7**. New versionName: **1.5.0**.
 The existing repository-specific cached debug signing key and optional release signing secrets are maintained. Your APK must be signed with the same certificate as the installed APK. GitHub cache may expire; for guaranteed future updates, keep a private backup of the exact original signing keystore. Do not switch signing keys for an existing installation. If you used a release key, retain its existing GitHub Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_SIGNING_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Never commit private signing material.
 Builds automatically upload their APK to a matching versioned GitHub Release, allowing installed versions to discover updates (public repo required). Increment versionCode and versionName in app/build.gradle for future releases. Release asset is downloaded through the browser; Android, rather than this app, controls the installation and certificate verification.
 
 ## Development checks
-Run `node tests/network-rules.test.js` for shared rule regression tests. Android uses JDK 17, Gradle 8.10.2, AGP 8.7.3, compile/target SDK 35, min SDK 26, and the SDK setup action from V1.1. Run `node tests/four-engine.test.js`, `node tests/camera.test.js`, and `node tests/invite-flow.test.js` as well. The game engines, camera logic and simulated LAN and Firebase REST/live-notification invitation, chat and turn exchanges have passed locally; the actual Android APK build, Android share sheet, Firebase deployment, appearance/gestures and device/TV networking must still be verified on real devices.
+Run `node tests/network-rules.test.js` for shared rule regression tests. Android uses JDK 17, Gradle 8.10.2, AGP 8.7.3, compile/target SDK 35, min SDK 26, and the SDK setup action from V1.1. Run `node tests/pontoon.test.js`, `node tests/four-engine.test.js`, `node tests/camera.test.js`, and `node tests/invite-flow.test.js` as well. The game engines, camera logic and simulated LAN and Firebase REST/live-notification invitation, chat, Pontoon card privacy, betting and turn exchanges have passed locally; the actual Android APK build, Android share sheet, Firebase deployment, appearance/gestures and device/TV networking must still be verified on real devices.
