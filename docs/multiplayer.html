@@ -3,7 +3,7 @@
 <body class="network four-shell draughts" data-check-theme="walnut"><div class="net-app">
 <header class="net-toolbar">
 <a id="home" class="net-back" href="index.html" aria-label="Back to games" title="Back to games">←</a>
-<div class="net-brand"><strong>SERPENT <em>SUMMIT</em></strong><small>Multiplayer</small></div>
+<div class="net-brand"><strong>SERPENT <em>SUMMIT</em></strong><small>Multiplayer · V1.4</small></div>
 <div class="net-menu-wrap"><button type="button" class="net-more" id="menuToggle" aria-label="More options" aria-expanded="false" aria-controls="netMenu">⋯</button><div id="netMenu" class="net-menu" hidden><button type="button" id="update">Check for updates</button><button type="button" id="fullscreen">Full screen</button><button type="button" id="tvToggle" hidden>TV view</button></div></div>
 <button type="button" class="net-leave" id="leave" hidden>Leave</button>
 </header>
@@ -32,6 +32,14 @@
 <div id="play" class="net-play" hidden><div class="net-stage"><div id="snakeStage"><canvas id="scene" aria-label="3D snakes and ladders board"></canvas><div class="net-camera"><button class="ghost-btn" data-camera="left">↶</button><button class="ghost-btn" data-camera="out">−</button><button class="ghost-btn" data-camera="reset">◎</button><button class="ghost-btn" data-camera="in">+</button><button class="ghost-btn" data-camera="right">↷</button></div></div><div id="checkStage" hidden><div class="net-check-arena" id="netCheckArena"><div class="check-board-frame" id="netCheckFrame"><div id="netCheckBoard" class="check-board"></div></div></div><div class="net-camera"><button class="ghost-btn" data-check-cam="left">↶</button><button class="ghost-btn" data-check-cam="out">−</button><button class="ghost-btn" data-check-cam="reset">◎</button><button class="ghost-btn" data-check-cam="in">+</button><button class="ghost-btn" data-check-cam="right">↷</button><button class="ghost-btn" data-check-cam="flat" title="Flat or angled board">◈</button></div></div><div id="fourStage" hidden><div id="netFourBoard" aria-label="Four in a row board"></div></div></div>
 <aside class="net-side"><div class="card"><div class="panel-label" id="turnLabel">CURRENT TURN</div><h2 id="turnName"></h2><div id="rollArea"><div class="net-dice" id="netDice">⚀</div><button id="roll" class="primary">Roll dice</button></div><p id="moveHint" class="muted"></p><div id="netLog" aria-live="polite"></div></div><div class="card"><div class="panel-label">PLAYERS</div><div id="scoreList"></div></div><button class="primary" id="rematch" hidden>Play again</button><button class="ghost-btn" id="showInvite">Room links</button><button class="ghost-btn" id="resetRoom" hidden>Return to lobby</button></aside></div>
 <p class="error" id="roomError" role="alert"></p></section>
+<!-- Compact chat drawer shared by every room and every game. -->
+<button type="button" id="chatToggle" class="chat-toggle" aria-expanded="false" aria-controls="chatPanel" hidden>Chat <span id="chatBadge" class="chat-badge" hidden>0</span></button>
+<section id="chatPanel" class="chat-panel" aria-label="Room chat" hidden>
+<div class="chat-heading"><div><strong>Room chat</strong><small id="chatSub">Players in this room</small></div><button id="chatClose" type="button" aria-label="Close chat" class="chat-close">×</button></div>
+<div id="chatMessages" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions text"><p class="chat-empty">No messages yet. Say hello!</p></div>
+<div id="chatStatus" class="chat-status" role="status"></div>
+<form id="chatForm" class="chat-form" autocomplete="off"><input id="chatInput" type="text" maxlength="240" placeholder="Type a message…" aria-label="Message" autocomplete="off" enterkeyhint="send"><button id="chatSend" type="submit" class="primary">Send</button></form>
+</section>
 <div id="actionOverlay" class="action-overlay" hidden><div class="action-card" role="alertdialog" aria-modal="true" aria-labelledby="actionTitle" aria-describedby="actionMessage"><h2 id="actionTitle">Leave room?</h2><p id="actionMessage"></p><div class="action-buttons"><button class="ghost-btn" id="actionCancel" type="button">Cancel</button><button class="primary" id="actionConfirm" type="button">Leave room</button></div></div></div>
 </div></div>
 <script src="snake-rules.js"></script><script src="draughts-engine.js"></script><script src="four-engine.js"></script><script src="four-view.js"></script><script src="board-camera.js"></script><script src="network-rules.js"></script><script src="network-board.js"></script><script src="firebase-config.js"></script><script src="multiplayer.js"></script>

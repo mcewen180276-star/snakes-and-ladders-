@@ -3,7 +3,7 @@ const assert=require('assert'),fs=require('fs'),vm=require('vm'),path=require('p
 const folder=path.join(__dirname,'../app/src/main/assets/game'),read=f=>fs.readFileSync(path.join(folder,f),'utf8');
 const NetworkRules=require(path.join(folder,'network-rules.js')),DraughtsEngine=require(path.join(folder,'draughts-engine.js')),FourEngine=require(path.join(folder,'four-engine.js'));
 class Node {
- constructor(){this.hidden=false;this.value='';this.textContent='';this.children=[];this.dataset={};this.style={setProperty(){}};this.classList={toggle(){},add(){},remove(){}};this.parts={h1:new Leaf(),p:new Leaf()}}
+ constructor(){this.hidden=false;this.scrollTop=0;this.scrollHeight=0;this.clientHeight=0;this.value='';this.textContent='';this.children=[];this.dataset={};this.style={setProperty(){}};this.classList={toggle(){},add(){},remove(){}};this.parts={h1:new Leaf(),p:new Leaf()}}
  replaceChildren(...args){this.children=args}
  append(...args){this.children.push(...args)}
  querySelector(sel){return this.parts[sel]||null}
@@ -11,10 +11,31 @@ class Node {
 }
 class Leaf {constructor(){this.textContent=''}}
 let room=null,ids={},count=0,rooms={},shared='',copied='',closed=0,departed=0,navigated='',stallCleanup=false;
+const cloudRooms={},cloudStreams=new Set();let cloudCount=0,liveEvents=0,chatAllowed=true;
+class MockEventSource {
+ constructor(url){this.room=new URL(url).pathname.split('/')[2].replace(/\.json$/,'');this.listeners={};cloudStreams.add(this);setTimeout(()=>this.emit('put'),5)}
+ addEventListener(name,fn){this.listeners[name]=fn}
+ emit(name){if(cloudStreams.has(this)){liveEvents++;this.listeners[name]?.({data:'{}'})}}
+ close(){cloudStreams.delete(this)}
+}
+function cloudFetch(parsed,opt){
+ const reply=(data,ok=true)=>Promise.resolve({ok,status:ok?200:403,json:async()=>structuredClone(data)});
+ if(parsed.hostname==='identitytoolkit.googleapis.com'){const id='cloud'+(++cloudCount);return reply({localId:id,idToken:id,refreshToken:id,expiresIn:'3600'})}
+ const [,prefix,code,...tail]=parsed.pathname.replace(/\.json$/,'').split('/');assert.equal(prefix,'rooms');const method=opt.method||'GET',uid=parsed.searchParams.get('auth');
+ const value=opt.body?JSON.parse(opt.body,(k,v)=>v&&v['.sv']==='timestamp'?Date.now():v):null;
+ let r=cloudRooms[code];
+ if(method==='GET')return reply(tail.reduce((o,k)=>o?.[k],r)||null);
+ if(tail[0]==='chat'&&(!chatAllowed||r?.members[uid]?.role!=='player'))return reply({error:'Permission denied'},false);
+ if(!tail.length){if(method==='DELETE')delete cloudRooms[code];else cloudRooms[code]=value}
+ else{const key=tail.pop(),parent=tail.reduce((o,k)=>o[k]||(o[k]={}),r);if(method==='DELETE')delete parent[key];else if(method==='PATCH'){const target=parent[key];for(const [k,v] of Object.entries(value)){if(v===null)delete target[k];else target[k]=v}}else parent[key]=value}
+ for(const stream of cloudStreams)if(stream.room===code)setTimeout(()=>stream.emit('patch'),5);
+ return reply(value)
+}
 function fetch(url,opt){
- const parsed=new URL(url,'http://192.168.1.12:8765'),op=parsed.pathname.split('/').pop(),body=opt.body?JSON.parse(opt.body):{},token=opt.headers?.Authorization?.slice(7),id=ids[token];let result={ok:true};
- if(op==='create'||op==='join'){let uid='user'+(++count),t='token'+count;ids[t]=uid;if(op==='create'){room={host:uid,state:body.state,members:{},requests:{}};rooms[body.code]=room;}else room=rooms[body.code];assert(room);room.members[uid]={name:body.name,role:body.role,joinedAt:count};result={uid,token:t};}
+ const parsed=new URL(url,'http://192.168.1.12:8765');if(parsed.protocol==='https:')return cloudFetch(parsed,opt);const op=parsed.pathname.split('/').pop(),body=opt.body?JSON.parse(opt.body):{},token=opt.headers?.Authorization?.slice(7),id=ids[token];let result={ok:true};
+ if(op==='create'||op==='join'){let uid='user'+(++count),t='token'+count;ids[t]=uid;if(op==='create'){room={host:uid,state:body.state,members:{},requests:{},chat:{}};rooms[body.code]=room;}else room=rooms[body.code];assert(room);room.members[uid]={name:body.name,role:body.role,joinedAt:count};result={uid,token:t};}
  else if(op==='room')result=rooms[parsed.searchParams.get('code')];
+ else if(op==='chat'){assert.equal(room.members[id].role,'player');room.chat[body.id]={uid:id,name:room.members[id].name,text:body.text,at:Date.now()}}
  else if(op==='request')room.requests[id]=body.request;
  else if(op==='state'){room.state=structuredClone(body.state);room.requests={}}
  else if(op==='close'){if(stallCleanup)return new Promise(()=>{});delete rooms[body.code];closed++;}
@@ -22,12 +43,13 @@ function fetch(url,opt){
  return Promise.resolve({ok:true,json:async()=>structuredClone(result)});
 }
 const pendingTimers=new Set();
-function client(url,android=false){
+function client(url,android=false,live=true){
  const idsFromHtml=[...read('multiplayer.html').matchAll(/id="([^"]+)"/g)].map(m=>m[1]),nodes=Object.fromEntries(idsFromHtml.map(id=>[id,new Node()])),loc=new URL(url);
- for(let id of ['room','leave','lobby','play','fourStage','checkStage','start','rematch','resetRoom','manualJoin','netMenu','tvToggle','actionOverlay'])nodes[id].hidden=true;nodes.start.disabled=true;
+ for(let id of ['room','leave','lobby','play','fourStage','checkStage','start','rematch','resetRoom','manualJoin','netMenu','tvToggle','actionOverlay','chatToggle','chatPanel','chatBadge'])nodes[id].hidden=true;nodes.start.disabled=true;
  Object.assign(nodes.kind,{value:'snakes'});Object.assign(nodes.role,{value:'player'});Object.assign(nodes.theme,{value:'jungle'});Object.assign(nodes.rule,{value:'exact'});Object.assign(nodes.layout,{value:'random'});Object.assign(nodes.checkTheme,{value:'walnut'});Object.assign(nodes.netFourTheme,{value:'lagoon'});
  const storage=new Map(),document={getElementById:id=>nodes[id],body:new Node(),createElement:()=>new Node(),querySelectorAll:()=>[],execCommand:()=>true};
  const context={console,document,location:loc,URL,URLSearchParams,crypto,AbortController,NetworkRules,DraughtsEngine,FourEngine,NetBoard:{set(){},refresh(){},view(){}},BoardCamera:{attach:()=>({action(){}})},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch,navigator:{},confirm:()=>{throw Error('JS confirm is unavailable in Android WebView')},setTimeout:(fn,ms)=>{const t=setTimeout(()=>{pendingTimers.delete(t);fn()},ms);pendingTimers.add(t);return t},clearTimeout:t=>{clearTimeout(t);pendingTimers.delete(t)}};
+ if(live)context.EventSource=MockEventSource;
  if(android)context.AndroidGame={getLanAddress:()=>loc.origin,shareInvite:url=>{shared=url},copyInvite:url=>{copied=url},toggleFullscreen(){},checkUpdates(){},openOffline(){navigated='snakes'},openOfflineGame(kind){navigated=kind},closeLocalRoom(code,token){if(stallCleanup)return false;if(rooms[code]&&rooms[code].host===ids[token]){delete rooms[code];closed++;return true}return false},openLanGuest(){}};
  context.window=context;vm.createContext(context);vm.runInContext(read('four-view.js'),context);vm.runInContext(read('multiplayer.js'),context);nodes.nativeBack=()=>context.handleNativeBack();return nodes;
 }
@@ -38,6 +60,14 @@ const wait=(fn,ms=4000)=>new Promise((resolve,reject)=>{let before=Date.now();fu
  const guest=client(shared);assert(guest.netModes.hidden&&guest.netTabs.hidden&&guest.joinOptions.hidden&&guest.onlineOptions.hidden);assert.equal(guest.roomSubmit.textContent,'Join game');guest.name.value='Friend';await guest.roomForm.onsubmit({preventDefault(){}});assert(!guest.room.hidden);
  const tv=client(host.tvLink.value);await wait(()=>!tv.room.hidden&&Object.values(room.members).some(m=>m.role==='tv'));assert.equal(Object.values(room.members).filter(m=>m.role==='tv').length,1);
  await wait(()=>host.start.disabled===false);await host.start.onclick();await wait(()=>!guest.play.hidden);assert.equal(room.state.kind,'four');assert.equal(room.state.players.length,2);assert(!host.fourStage.hidden);let button=host.netFourBoard.children[0].children[3];assert(!button.disabled);button.onclick();await wait(()=>room.state.board[38]===1);await wait(()=>!guest.netFourBoard.children[0].children[2].disabled);guest.netFourBoard.children[0].children[2].onclick();await wait(()=>room.state.board[37]===-1);assert(tv.netFourBoard.children[0].children.every(b=>b.disabled));
+ // Exchange chat messages mid-match; a closed drawer counts unread messages.
+ assert(!host.chatToggle.hidden&&host.chatPanel.hidden);host.chatToggle.onclick();assert(!host.chatPanel.hidden);
+ host.chatInput.value='Hello <Friend>!';await host.chatForm.onsubmit({preventDefault(){}});assert.equal(host.chatInput.value,'');
+ await wait(()=>guest.chatBadge.textContent==='1'&&!guest.chatBadge.hidden);guest.chatToggle.onclick();assert(guest.chatBadge.hidden);
+ assert(guest.chatMessages.children.some(n=>n.children[1]?.textContent==='Hello <Friend>!'));
+ guest.chatInput.value='Your turn!';await guest.chatForm.onsubmit({preventDefault(){}});await wait(()=>host.chatMessages.children.some(n=>n.children[1]?.textContent==='Your turn!'));
+ await wait(()=>tv.chatForm.hidden&&tv.chatMessages.children.length===2);tv.chatInput.value='Not a player';await tv.chatForm.onsubmit({preventDefault(){}});assert.equal(Object.keys(room.chat).length,2);
+ assert(host.nativeBack());assert(host.chatPanel.hidden&&!host.room.hidden);guest.chatClose.onclick();assert(guest.chatPanel.hidden);
  const online=client('https://mcewen180276-star.github.io/snakes-and-ladders-/multiplayer.html#online=ABCDEFGH&db=https%3A%2F%2Fabc-default-rtdb.firebaseio.com&key=AIza12345678901234567890&role=player');assert(online.netModes.hidden&&online.netTabs.hidden&&online.joinOptions.hidden&&online.onlineOptions.hidden);assert.equal(online.db.value,'https://abc-default-rtdb.firebaseio.com');assert.equal(online.roomSubmit.textContent,'Join game');
  // Host with guests receives a visible app dialog, not a suppressed native confirm.
  host.leave.onclick();assert(!host.actionOverlay.hidden);assert.equal(host.actionTitle.textContent,'End this room?');
@@ -54,5 +84,19 @@ const wait=(fn,ms=4000)=>new Promise((resolve,reject)=>{let before=Date.now();fu
  // Guest actively leaving removes its membership; host still has lobby controls.
  const another=client('http://192.168.1.12:8765/multiplayer.html#game=four',true);await another.roomForm.onsubmit({preventDefault(){}});const other=client(another.playerLink.value);await other.roomForm.onsubmit({preventDefault(){}});await wait(()=>another.start.disabled===false);await another.start.onclick();await wait(()=>!other.play.hidden);await other.leave.onclick();assert(other.room.hidden);assert.equal(departed,1);assert(Object.keys(room.members).length===1);
  await wait(()=>another.roomError.textContent.includes('A player left'));
- console.log('PASS: invitations, two synchronized moves, TV viewer, host confirmation, cancel, native back, single-player instant leave, timeout fallback, active guest departure.');
+ // Firebase REST + live notifications (mock), including an older browser's polling fallback.
+ const onlineHost=client('http://192.168.1.12:8765/multiplayer.html#game=four',true);
+ onlineHost.onlineMode.onclick();onlineHost.db.value='https://abc-default-rtdb.firebaseio.com';onlineHost.key.value='AIza12345678901234567890';await onlineHost.roomForm.onsubmit({preventDefault(){}});
+ assert(!onlineHost.room.hidden);await wait(()=>onlineHost.connection.textContent==='ONLINE · LIVE');
+ const onlineGuest=client(onlineHost.playerLink.value);onlineGuest.name.value='Online friend';await onlineGuest.roomForm.onsubmit({preventDefault(){}});await wait(()=>onlineHost.start.disabled===false&&onlineGuest.connection.textContent==='ONLINE · LIVE');
+ const c=new URLSearchParams(new URL(onlineHost.playerLink.value).hash.slice(1)).get('online'),cloudRoom=cloudRooms[c];
+ onlineHost.chatToggle.onclick();onlineHost.chatInput.value='Online hello';chatAllowed=false;await onlineHost.chatForm.onsubmit({preventDefault(){}});assert(onlineHost.chatStatus.textContent.includes('V1.4 Firebase rules'));assert.equal(onlineHost.chatInput.value,'Online hello');chatAllowed=true;
+ await onlineHost.chatForm.onsubmit({preventDefault(){}});await wait(()=>onlineGuest.chatBadge.textContent==='1',1800);
+ onlineGuest.chatToggle.onclick();onlineGuest.chatInput.value='Online reply';await onlineGuest.chatForm.onsubmit({preventDefault(){}});await wait(()=>onlineHost.chatMessages.children.some(n=>n.children[1]?.textContent==='Online reply'),1800);
+ await onlineHost.start.onclick();await wait(()=>!onlineGuest.play.hidden,1800);onlineHost.netFourBoard.children[0].children[3].onclick();await wait(()=>cloudRoom.state.board[38]===1,1800);await wait(()=>!onlineGuest.netFourBoard.children[0].children[2].disabled,1800);onlineGuest.netFourBoard.children[0].children[2].onclick();await wait(()=>cloudRoom.state.board[37]===-1,1800);
+ const olderTV=client(onlineHost.tvLink.value,false,false);await wait(()=>!olderTV.room.hidden&&olderTV.chatForm.hidden,1800);assert.equal(olderTV.connection.textContent,'ONLINE · CONNECTED');assert(olderTV.netFourBoard.children[0].children.every(b=>b.disabled));
+ onlineGuest.chatInput.value='Fallback message';await onlineGuest.chatForm.onsubmit({preventDefault(){}});await wait(()=>olderTV.chatMessages.children.some(n=>n.children[1]?.textContent==='Fallback message'),2200);
+ assert(liveEvents>0);onlineHost.chatClose.onclick();onlineHost.leave.onclick();await onlineHost.actionConfirm.onclick();await wait(()=>onlineGuest.room.hidden&&olderTV.room.hidden,2200);assert(![...cloudStreams].some(s=>s.room===c));
+ console.log('PASS: Firebase mock online live notifications, two turns, chat, denied-message retry, read-only TV, fallback polling and stream cleanup.');
+ console.log('PASS: invitations, two synchronized moves, bidirectional chat/unread/spectator permissions, TV viewer, host confirmation, cancel, native back, single-player instant leave, timeout fallback, active guest departure.');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{for(let t of pendingTimers)clearTimeout(t)});

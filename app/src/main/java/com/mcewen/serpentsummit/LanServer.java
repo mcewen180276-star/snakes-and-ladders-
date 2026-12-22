@@ -11,6 +11,7 @@ import java.util.concurrent.*;
 
 final class LanServer implements Closeable {
     private static final int MAX_BODY=120000;
+    private static final int MAX_CHAT=40;
     private final AssetManager assets;
     private final ServerSocket server;
     private final ExecutorService workers=Executors.newFixedThreadPool(8);
@@ -73,7 +74,7 @@ final class LanServer implements Closeable {
             JSONObject state=body.getJSONObject("state");
             if(!state.optString("status").equals("lobby")||state.optInt("rev",-1)!=0)throw new HttpError(400,"Invalid room.");
             Room r=new Room();String id=token(),key=token();
-            r.tokens.put(key,id);r.data.put("host",id).put("createdAt",System.currentTimeMillis()).put("state",state).put("members",new JSONObject().put(id,member(body))).put("requests",new JSONObject());rooms.put(code,r);
+            r.tokens.put(key,id);r.data.put("host",id).put("createdAt",System.currentTimeMillis()).put("state",state).put("members",new JSONObject().put(id,member(body))).put("requests",new JSONObject()).put("chat",new JSONObject());rooms.put(code,r);
             return new JSONObject().put("uid",id).put("token",key);
         }
         Room r=rooms.get(code);if(r==null)throw new HttpError(404,"Room not found or closed.");
@@ -100,6 +101,23 @@ final class LanServer implements Closeable {
             if(req.optInt("rev",-1)!=state.optInt("rev")||!state.optString("status").equals("playing")||req.toString().length()>200)throw new HttpError(409,"Turn changed. Try again.");
             if(!req.optString("type").matches("roll|move|drop"))throw new HttpError(400,"Invalid move.");
             r.data.getJSONObject("requests").put(id,req);
+        }else if(op.equals("/api/chat")){
+            JSONObject member=r.data.getJSONObject("members").optJSONObject(id);
+            if(member==null||!"player".equals(member.optString("role")))throw new HttpError(403,"Only players can send messages.");
+            String messageId=body.optString("id"),message=body.optString("text","").trim();
+            if(!messageId.matches("[A-Za-z0-9_-]{12,40}")||message.isEmpty()||message.length()>240)throw new HttpError(400,"Enter a message of 1–240 characters.");
+            JSONObject chat=r.data.optJSONObject("chat");
+            if(chat==null){chat=new JSONObject();r.data.put("chat",chat);}
+            if(chat.has(messageId))throw new HttpError(409,"Message already sent.");
+            long now=System.currentTimeMillis(),last=0;
+            for(Iterator<String> keys=chat.keys();keys.hasNext();){JSONObject old=chat.optJSONObject(keys.next());if(old!=null&&id.equals(old.optString("uid")))last=Math.max(last,old.optLong("at",0));}
+            if(now-last<350)throw new HttpError(429,"Please wait a moment before sending another message.");
+            chat.put(messageId,new JSONObject().put("uid",id).put("name",member.optString("name","Player")).put("text",message).put("at",now));
+            while(chat.length()>MAX_CHAT){
+                String oldest=null;long time=Long.MAX_VALUE;
+                for(Iterator<String> keys=chat.keys();keys.hasNext();){String messageKey=keys.next();JSONObject item=chat.optJSONObject(messageKey);long at=item==null?0:item.optLong("at",0);if(oldest==null||at<time||(at==time&&messageKey.compareTo(oldest)<0)){oldest=messageKey;time=at;}}
+                if(oldest==null)break;chat.remove(oldest);
+            }
         }else if(op.equals("/api/state")){
             if(!host)throw new HttpError(403,"Only the host can update the board.");
             JSONObject next=body.getJSONObject("state");if(next.optInt("rev",-1)!=r.data.getJSONObject("state").optInt("rev")+1)throw new HttpError(409,"State changed.");
@@ -111,7 +129,7 @@ final class LanServer implements Closeable {
     }
     private JSONObject member(JSONObject body)throws Exception{String n=body.optString("name","Player").trim();if(n.isEmpty())n="Player";return new JSONObject().put("name",n.substring(0,Math.min(22,n.length()))).put("role",body.optString("role").equals("tv")?"tv":"player").put("joinedAt",System.currentTimeMillis());}
     private static void respond(OutputStream out,int status,String type,byte[] data)throws IOException{
-        String reason=status==200?"OK":status==403?"Forbidden":status==404?"Not Found":status==409?"Conflict":"Bad Request";
+        String reason=status==200?"OK":status==403?"Forbidden":status==404?"Not Found":status==409?"Conflict":status==429?"Too Many Requests":"Bad Request";
         String h="HTTP/1.1 "+status+" "+reason+"\r\nContent-Type: "+type+"\r\nContent-Length: "+data.length+"\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebaseio.com https://*.firebasedatabase.app; img-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'\r\n\r\n";
         out.write(h.getBytes(StandardCharsets.UTF_8));out.write(data);out.flush();
     }

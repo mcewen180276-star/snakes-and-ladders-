@@ -60,6 +60,27 @@
         },
         "$other": {
           ".validate": false
+        },
+        "chat": {
+          "$message": {
+            ".write": "auth != null && $message.matches(/^[A-Za-z0-9_-]{12,40}$/) && !data.exists() && newData.exists() && root.child('rooms').child($code).child('createdAt').val() > now - 86400000 && root.child('rooms').child($code).child('members').child(auth.uid).child('role').val() === 'player' && root.child('rooms').child($code).child('state/status').val() !== 'closed' && newData.child('uid').val() === auth.uid",
+            ".validate": "$message.matches(/^[A-Za-z0-9_-]{12,40}$/) && newData.hasChildren(['uid','name','text','at']) && newData.child('uid').isString() && newData.child('uid').val() === auth.uid && root.child('rooms').child($code).child('members').child(auth.uid).child('role').val() === 'player' && newData.child('name').isString() && newData.child('name').val() === root.child('rooms').child($code).child('members').child(auth.uid).child('name').val() && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 240 && newData.child('at').isNumber() && newData.child('at').val() <= now && newData.child('at').val() >= now - 30000",
+            "uid": {
+              ".validate": "newData.isString()"
+            },
+            "name": {
+              ".validate": "newData.isString()"
+            },
+            "text": {
+              ".validate": "newData.isString()"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         }
       }
     }
