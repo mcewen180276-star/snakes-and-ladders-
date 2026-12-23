@@ -1,11 +1,20 @@
-# Serpent Summit — Android V1.8.0
+# Serpent Summit — Android V1.9.0
 Twelve games with offline computer opponents, Wi-Fi rooms and online multiplayer.
 
-## Install V1.8.0
+## Install V1.9.0
 1. Extract this complete source ZIP into your existing GitHub repository, **mcewen180276-star/snakes-and-ladders-**. Upload/replace files at the repository root. Keep the hidden `.github` folder, `app`, `docs`, Gradle files and `firebase.rules.json`.
 2. Open **Actions → Build Android APK → Run workflow** (a push to main/master also starts a build).
-3. When the run is green, download the Serpent-Summit-V1.8.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
+3. When the run is green, download the Serpent-Summit-V1.9.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
 4. The workflow also attempts to publish a GitHub Release. If this step fails, the APK artifact is still available. Give GitHub Actions repository Contents read/write (Settings → Actions → General → Workflow permissions) if necessary.
+
+## V1.9.0 — Themed tables, new Summit Quiz and Flipstone
+- Bowling has been removed from game menus, native routing, engines and new online rooms. The old bowling.html page redirects to Flipstone so a ZIP upload over previous GitHub files retires the old page.
+- **Quiz:** 15 multi-select categories, including seven new 100-question packs (Sport, Food & Drink, History, Technology, Scotland, Books & Literature, General Knowledge). The six decade packs remain individually selectable. Total: 2,052 four-choice questions, some paired forward/reverse, not fully independently fact-checked. The chosen topics alone govern board squares and questions; their balanced placement is shuffled for each match. Select at least one topic or import an extra category; custom topics can be included/disabled. Choose 25/36/64 squares. Saved V1.8 games keep their 32-square layout until restarted.
+- **Quiz board:** bevelled serpentine path, topic icons and colour legend, highlighted landing cell, thematic sculpted counters, flat/tilted camera, rotation and zoom, dice face, compact standings, correct/incorrect answer feedback. Offline computer thinking time slowed for readability.
+- **Themes:** all games have theme choices. Existing Snakes & Ladders, Draughts and Four in a Row board styles are retained. Ludo, Dominoes, Pontoon, Poker, Rummy, Yacht, Snap, Quiz and Flipstone have six table/board finishes (Classic, Jungle, Cosmic, Winter, Ruby, Royal). Card back style remains independently selectable on card games. Room host chooses the common theme; offline settings save with the game.
+- **Flipstone (2 players):** traditional reversible-stone gameplay on an original themed 8×8 board. Trap an unbroken line of opposing stones between your own to flip them, across rows, columns or diagonals. Exactly two players; automatic passes and endgame counts, hints for legal moves and casual/standard AI offline. Local Wi-Fi, Firebase online, public TV view and chat.
+- **Upgrade:** use same repository, app ID and signing workflow; versionCode 11. Publish bundled V1.9 Firebase rules before playing Flipstone online; redeploy docs/ to GitHub Pages for guests. Existing saved games are retained except retired Bowling is inaccessible. No paid server.
+- Engine and mock offline/LAN/Firebase tests included. Physical Android/TV, live backend and visual touch testing still require checks on the actual device.
 
 ## V1.8.0 — Party games and board improvements
 - **No-limit five-card poker:** virtual chips only. Check, open, call, raise, fold or go all-in. Set a minimum opening bet; there is no fixed maximum wager other than a player's stack. The raise field is the total contribution for the current betting round, not an additional amount. A full raise reopens action and a short all-in does not. Main and side pots resolve independently, with unmatched excess refunded. Pontoon retains its configurable limits.

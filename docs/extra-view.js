@@ -8,7 +8,7 @@ function ludo(dst,s,can,send){
  dst.replaceChildren();const header=E('div',null,'extra-head'),label=E('div');label.append(E('div','LUDO · '+(s.phase==='move'?'CHOOSE COUNTER':'ROLL'),'eyebrow'),E('h2',s.status==='finished'?s.log:player.name+"'s turn"));const die=E('span',['–','⚀','⚁','⚂','⚃','⚄','⚅'][s.dice||0],'ludo-die');header.append(label,die);dst.append(header);
  const frame=E('div',null,'ludo-frame theme-'+(s.theme||'classic')+(dst.dataset.tilt==='1'?' tilted':'')),board=E('div',null,'ludo-board');frame.append(board);
  const cells={},path=new Map(L.path.map((xy,i)=>[xy.join(','),i]));
- const symbols={classic:'●',jungle:'♣',cosmic:'✦',winter:'❄'};
+ const symbols={classic:'●',jungle:'♣',cosmic:'✦',winter:'❄',ruby:'♥',royal:'♛'};
  for(let r=0;r<15;r++)for(let c=0;c<15;c++){let key=r+','+c,cls='ludo-cell';const outer=r<6||r>8,side=c<6||c>8;
   if(outer&&side){let seat=r<6?(c<6?0:1):(c>8?2:3);cls+=' base seat'+seat;if([0,1,2,3].some(i=>L.coordinate(seat,-1,i).join(',')===key))cls+=' yard'}
   else if(r>=6&&r<=8&&c>=6&&c<=8){cls+=' goal';if(r!==7||c!==7)cls+=' seat'+(r===6?1:r===8?3:c===6?0:2)}

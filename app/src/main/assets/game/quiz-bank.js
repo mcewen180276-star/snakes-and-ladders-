@@ -1,5 +1,5 @@
 (function(root){'use strict';
-const bank={},decades=['1960s','1970s','1980s','1990s','2000s','2010s'],topics=['Decades','Science','Environment','Geography','TV & Film','Christmas','Music','Britain'];
+const bank={},decades=['1960s','1970s','1980s','1990s','2000s','2010s'],topics=['Decades','Science','Environment','Geography','TV & Film','Christmas','Music','Britain','Sport','Food & Drink','History','Technology','Scotland','Books & Literature','General Knowledge'];
 let seed=19423;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const rows=t=>t.trim().split('\n').map(x=>x.trim()).filter(Boolean).map(x=>x.split('|').map(v=>v.trim()));
@@ -724,6 +724,443 @@ Reputation|2017|Taylor Swift
 Sweetener|2018|Ariana Grande
 When We All Fall Asleep, Where Do We Go?|2019|Billie Eilish
 `);
+pairs('Sport',`
+Football|Goalkeeper
+Cricket|Wicketkeeper
+Tennis|Advantage
+Badminton|Shuttlecock
+Squash|Tin
+Golf|Birdie
+Rugby union|Scrum
+Basketball|Three-pointer
+Volleyball|Spike
+Baseball|Home run
+Ice hockey|Puck
+Snooker|147 break
+Darts|Oche
+Table tennis|Paddle
+Curling|Stone
+Boxing|Uppercut
+Fencing|Foil
+Archery|Quiver
+Rowing|Coxswain
+Sailing|Tacking
+Cycling|Peloton
+Swimming|Butterfly stroke
+Gymnastics|Pommel horse
+Weightlifting|Clean and jerk
+Judo|Ippon
+Karate|Kata
+Taekwondo|Roundhouse kick
+Ski jumping|K-point
+Figure skating|Axel
+Speed skating|Clap skate
+Marathon|42.195 kilometres
+Triathlon|Swim, cycle, run
+Biathlon|Skiing and rifle target shooting
+Decathlon|Ten track and field events
+Pentathlon|Five events
+Water polo|Seven players in the water per team
+Handball|Seven players on court per team
+Netball|Goal shooter
+Lacrosse|Stick with a netted head
+Hurling|Sliotar
+Gaelic football|Soloing the round ball off the foot
+American football|Touchdown
+Ten-pin bowling|Strike
+Boccia|A white jack
+Surfing|Riding ocean waves on a board
+Skateboarding|Ollie
+Equestrian dressage|Piaffe
+Rock climbing|Belay
+Orienteering|Map and compass navigation
+Pole vault|Flexible pole to clear a bar
+`,x=>'Which term is most closely associated with '+x+'?',y=>'Which sport or event is associated with '+y+'?');
+pairs('Food & Drink',`
+Guacamole|Avocado
+Hummus|Chickpeas
+Tahini|Sesame seeds
+Traditional pesto|Basil
+Sauerkraut|Cabbage
+Tzatziki|Yoghurt and cucumber
+Marmalade|Citrus fruit
+Marzipan|Almonds
+Polenta|Maize meal
+Risotto|Rice
+Gnocchi|Potato dough
+Miso|Fermented soya beans
+Tempeh|Whole fermented soya beans
+Tofu|Soya bean curd
+Falafel|Fried pulses
+Baba ganoush|Aubergine
+Tabbouleh|Parsley and bulgur
+Couscous|Semolina granules
+Borscht|Beetroot
+Gazpacho|Cold tomato soup
+French onion soup|Caramelised onions
+Coleslaw|Shredded raw cabbage
+Ratatouille|Stewed Mediterranean vegetables
+Frittata|Eggs
+Quiche|Savoury egg custard tart
+Sushi|Vinegared rice
+Tempura|Lightly battered fried food
+Sashimi|Thinly sliced raw fish
+Wasabi|Pungent Japanese green condiment
+Kimchi|Spiced fermented vegetables
+Paella|Spanish saffron rice dish
+Churros|Fried ridged pastry
+Tiramisu|Coffee-soaked sponge and mascarpone
+Panna cotta|Set sweetened cream
+Crème brûlée|Burnt sugar crust
+Profiteroles|Choux pastry
+Baklava|Layers of filo and nuts
+Shortbread|Butter, sugar and flour
+Pavlova|Meringue base
+Brownie|Chocolate baked square
+Scone|Tea-time baked quick bread
+Rhubarb|Edible pink stalks
+Saffron|Crocus stigmas
+Cinnamon|Tree bark
+Cloves|Dried flower buds
+Vanilla|Orchid pods
+Ginger|Aromatic rhizome
+Coffee|Roasted seeds
+Cocoa|Cacao beans
+Tea|Camellia sinensis leaves
+`,x=>'Which ingredient or description best matches '+x+'?',y=>'Which food or drink is best described by '+y+'?');
+pairs('History',`
+Magna Carta sealed|1215
+Battle of Hastings|1066
+First moon landing|1969
+Berlin Wall fell|1989
+Titanic sank|1912
+World War I began|1914
+World War I ended|1918
+World War II began|1939
+World War II ended|1945
+United States Declaration of Independence|1776
+French Revolution began|1789
+Great Fire of London|1666
+Battle of Waterloo|1815
+First successful powered Wright brothers flight|1903
+Sputnik 1 launch|1957
+First human in space|1961
+Fall of the Western Roman Empire (traditional date)|476
+Norman conquest of England began|1066
+Glorious Revolution in England|1688
+Acts of Union of Scotland and England|1707
+First modern Olympic Games|1896
+Treaty of Versailles signed|1919
+United Nations founded|1945
+Coronation of Elizabeth II|1953
+Decimal Day in the United Kingdom|1971
+Launch of the first Space Shuttle mission|1981
+First permanent British colony in North America at Jamestown|1607
+Christopher Columbus reached the Caribbean|1492
+Gutenberg Bible printing (approximate year)|1455
+Spanish Armada defeated|1588
+Gunpowder Plot discovered|1605
+Great Exhibition in London|1851
+Opening of the Suez Canal|1869
+Opening of the Panama Canal|1914
+Indian independence from Britain|1947
+Republic of Ireland declared|1949
+European Economic Community established|1957
+First broadcast of BBC television from Alexandra Palace|1936
+First successful English Channel swim by Matthew Webb|1875
+First ascent of Mount Everest|1953
+Abdication of Edward VIII|1936
+Great Depression Wall Street crash|1929
+Boston Tea Party|1773
+Proclamation of the German Empire|1871
+Signing of the Good Friday Agreement|1998
+Handing over Hong Kong to China|1997
+Introduction of NHS in Britain|1948
+First UK general election with women voting on equal terms with men|1929
+Opening of Channel Tunnel|1994
+End of apartheid era South African election|1994
+`,x=>'In which year did this event happen: '+x+'?',y=>'Which of these events happened in '+y+'?');
+pairs('Technology',`
+CPU|Central processing unit
+GPU|Graphics processing unit
+RAM|Random access memory
+ROM|Read-only memory
+USB|Universal serial bus
+HTML|Hypertext markup language
+CSS|Cascading style sheets
+HTTP|Hypertext transfer protocol
+HTTPS|Hypertext transfer protocol secure
+URL|Uniform resource locator
+IP|Internet protocol
+DNS|Domain name system
+LAN|Local area network
+WAN|Wide area network
+VPN|Virtual private network
+GPS|Global positioning system
+PDF|Portable document format
+JPEG|Joint Photographic Experts Group
+PNG|Portable network graphics
+GIF|Graphics interchange format
+SSD|Solid-state drive
+HDD|Hard disk drive
+NFC|Near-field communication
+QR|Quick response
+LED|Light-emitting diode
+LCD|Liquid crystal display
+OLED|Organic light-emitting diode
+AI|Artificial intelligence
+API|Application programming interface
+OS|Operating system
+UI|User interface
+UX|User experience
+GUI|Graphical user interface
+SQL|Structured query language
+SIM|Subscriber identity module
+SMS|Short message service
+MMS|Multimedia messaging service
+PIN|Personal identification number
+BIOS|Basic input/output system
+FTP|File transfer protocol
+SMTP|Simple mail transfer protocol
+USB-C|Reversible connector type
+Bluetooth|Short-range wireless communication standard
+Router|Device directing traffic between networks
+Modem|Device modulating and demodulating signals
+Firewall|Network traffic security filter
+Cache|Temporary store for fast access
+Pixel|Individual picture element
+Compiler|Translates source code into another form
+Encryption|Transforms readable data into protected ciphertext
+`,x=>'What does '+x+' stand for or describe?',y=>'Which technology term matches '+y+'?');
+pairs('Scotland',`
+Edinburgh|Capital city of Scotland
+Glasgow|River Clyde
+Dundee|River Tay waterfront
+Aberdeen|Granite City
+Inverness|City at the mouth of the River Ness
+Stirling|Wallace Monument
+Perth|River Tay at Scone
+Dumfries|River Nith
+Ayr|River Ayr
+Kilmarnock|Home of the Rugby Park football ground
+St Andrews|Historic Old Course
+Gretna Green|Famous weddings
+Moffat|Spa town in upper Annandale
+Lockerbie|Annandale town with a West Coast Main Line railway station
+Kirkcudbright|Artists' Town
+Castle Douglas|Market town near Carlingwark Loch
+Wigtown|Scotland's National Book Town
+Stranraer|Loch Ryan
+Portpatrick|Harbour village on the Rhins
+New Abbey|Sweetheart Abbey
+Annan|River Annan
+Thornhill|Village near Drumlanrig Castle
+Biggar|Town south of Lanark
+Peebles|Borders town on the River Tweed
+Melrose|Scottish Borders abbey
+Jedburgh|Historic abbey near the Jed Water
+Hawick|Scottish Borders knitwear town
+Kelso|At the meeting of the Tweed and Teviot
+Oban|Gateway to the Isles
+Fort William|Base of Ben Nevis
+Aviemore|Cairngorms resort
+Pitlochry|Fish ladder
+Dunfermline|Historic abbey and royal burials
+Falkirk|The Kelpies
+Linlithgow|Birthplace of Mary, Queen of Scots
+North Berwick|Bass Rock nearby
+Stonehaven|Dunnottar Castle nearby
+Elgin|Ruined medieval cathedral
+Lossiemouth|Moray coast town
+Ullapool|Loch Broom
+Portree|Largest town on Skye
+Tobermory|Colourful harbour on Mull
+Kirkwall|Orkney's main town
+Lerwick|Shetland's main town
+Stornoway|Main town on Lewis
+Millport|Town on Great Cumbrae
+Rothesay|Main town on Bute
+Loch Lomond|Large freshwater loch near Balloch
+Loch Ness|Legendary monster
+Ben Nevis|Highest mountain in the UK
+`,x=>'Which description or landmark is associated with '+x+'?',y=>'Which Scottish place is associated with '+y+'?');
+pairs('Books & Literature',`
+Pride and Prejudice|Jane Austen
+Great Expectations|Charles Dickens
+Jane Eyre|Charlotte Brontë
+Wuthering Heights|Emily Brontë
+The Tenant of Wildfell Hall|Anne Brontë
+Treasure Island|Robert Louis Stevenson
+The Hobbit|J. R. R. Tolkien
+The Lion, the Witch and the Wardrobe|C. S. Lewis
+The Wind in the Willows|Kenneth Grahame
+Alice's Adventures in Wonderland|Lewis Carroll
+Peter Pan|J. M. Barrie
+The Secret Garden|Frances Hodgson Burnett
+Little Women|Louisa May Alcott
+The Adventures of Tom Sawyer|Mark Twain
+Moby-Dick|Herman Melville
+Frankenstein|Mary Shelley
+Dracula|Bram Stoker
+The War of the Worlds|H. G. Wells
+Robinson Crusoe|Daniel Defoe
+Gulliver's Travels|Jonathan Swift
+The Adventures of Sherlock Holmes|Arthur Conan Doyle
+Murder on the Orient Express|Agatha Christie
+Rebecca|Daphne du Maurier
+1984|George Orwell
+Brave New World|Aldous Huxley
+Lord of the Flies|William Golding
+To Kill a Mockingbird|Harper Lee
+The Great Gatsby|F. Scott Fitzgerald
+The Old Man and the Sea|Ernest Hemingway
+Of Mice and Men|John Steinbeck
+The Catcher in the Rye|J. D. Salinger
+Fahrenheit 451|Ray Bradbury
+The Handmaid's Tale|Margaret Atwood
+The Color Purple|Alice Walker
+A Christmas Carol|Charles Dickens
+The Picture of Dorian Gray|Oscar Wilde
+The Jungle Book|Rudyard Kipling
+Charlotte's Web|E. B. White
+Matilda|Roald Dahl
+The Tale of Peter Rabbit|Beatrix Potter
+Winnie-the-Pooh|A. A. Milne
+The Gruffalo|Julia Donaldson
+The Very Hungry Caterpillar|Eric Carle
+The Wonderful Wizard of Oz|L. Frank Baum
+The Little Prince|Antoine de Saint-Exupéry
+Around the World in Eighty Days|Jules Verne
+Don Quixote|Miguel de Cervantes
+War and Peace|Leo Tolstoy
+Crime and Punishment|Fyodor Dostoevsky
+Les Misérables|Victor Hugo
+`,x=>'Who wrote '+x+'?',y=>'Which book was written by '+y+'?');
+
+for(const [question,answer,...wrong] of rows(`
+What is the smallest prime number?|2|1|3|5
+How many sides has a hexagon?|6|5|7|8
+How many minutes are in two and a half hours?|150|120|135|180
+Which number is represented by the Roman numeral X?|10|5|50|100
+How many degrees are in a right angle?|90|45|180|360
+How many weeks are in a fortnight?|2|1|3|4
+How many items are in three dozen?|36|24|30|48
+What is 15% of 200?|30|15|20|40
+How many centimetres are in a metre?|100|10|1000|10000
+Which fraction is equal to one quarter?|1/4|1/3|2/3|3/4
+Which shape has no straight edges?|Circle|Triangle|Square|Pentagon
+Which planet is closest to the Sun?|Mercury|Venus|Earth|Mars
+What is the largest planet in our Solar System?|Jupiter|Saturn|Earth|Neptune
+What is the name of our galaxy?|Milky Way|Andromeda|Sombrero|Whirlpool
+What is the only natural satellite of Earth?|Moon|Phobos|Titan|Europa
+Which planet is famous for its prominent rings?|Saturn|Mars|Mercury|Venus
+What is the most abundant gas in Earth's atmosphere?|Nitrogen|Oxygen|Hydrogen|Carbon dioxide
+Which organ pumps blood around the body?|Heart|Lungs|Liver|Kidneys
+How many bones are typically in an adult human body?|206|106|306|406
+What is the main function of red blood cells?|Carry oxygen|Digest food|Make insulin|Filter urine
+What is the hard outer layer of a tooth called?|Enamel|Dentine|Pulp|Cartilage
+Which vitamin is produced in skin following UVB exposure?|Vitamin D|Vitamin C|Vitamin B12|Vitamin K
+What is the largest organ of the human body?|Skin|Heart|Brain|Lungs
+What is the common name for sodium chloride?|Table salt|Baking soda|Sugar|Vinegar
+Which metal is liquid at typical room temperature?|Mercury|Iron|Copper|Aluminium
+What is the standard freezing point of pure water in Celsius at sea level?|0|5|−10|100
+Which part of a plant usually absorbs water from soil?|Roots|Flowers|Fruit|Seeds
+What is a group of lions commonly called?|Pride|Pack|Herd|Flock
+What type of animal is a dolphin?|Mammal|Fish|Reptile|Amphibian
+Which animal is known for its black and white striped coat?|Zebra|Giraffe|Leopard|Rhino
+What does a silkworm produce?|Silk|Honey|Wax|Wool
+What is the largest ocean on Earth?|Pacific|Atlantic|Indian|Arctic
+Which continent contains the Sahara Desert?|Africa|Asia|Australia|Europe
+Which river runs through Paris?|Seine|Thames|Rhine|Danube
+Which country is famous for the ancient pyramids of Giza?|Egypt|Greece|Italy|Mexico
+Which city is the capital of Japan?|Tokyo|Kyoto|Osaka|Seoul
+Which is the capital of Canada?|Ottawa|Toronto|Vancouver|Montreal
+Which country contains the city of Barcelona?|Spain|Portugal|France|Italy
+What is the highest mountain above sea level?|Mount Everest|K2|Kilimanjaro|Mont Blanc
+What is the smallest continent by land area?|Australia|Europe|Antarctica|South America
+Which currency is used in Japan?|Yen|Won|Yuan|Rupee
+What is the largest country by land area?|Russia|Canada|China|United States
+Which city is home to the Colosseum?|Rome|Athens|Paris|Madrid
+Which country has a maple leaf on its national flag?|Canada|Australia|New Zealand|Ireland
+What are the primary colours of light?|Red, green, blue|Red, yellow, blue|Black, white, grey|Cyan, magenta, yellow
+Which instrument has keys, pedals and strings?|Piano|Trumpet|Clarinet|Drum
+How many strings does a standard violin have?|4|3|5|6
+What does the musical term piano mean?|Softly|Loudly|Quickly|Slowly
+In which family of instruments is a trumpet?|Brass|Woodwind|String|Percussion
+Which composer wrote The Four Seasons?|Vivaldi|Mozart|Beethoven|Bach
+Which composer wrote The Magic Flute?|Mozart|Chopin|Vivaldi|Handel
+Which artist painted the Mona Lisa?|Leonardo da Vinci|Michelangelo|Raphael|Rembrandt
+Which artist painted The Starry Night?|Vincent van Gogh|Claude Monet|Pablo Picasso|Salvador Dalí
+The Taj Mahal is made largely from which material?|White marble|Red brick|Granite|Timber
+The Statue of Liberty was a gift to the US from which country?|France|Spain|Britain|Canada
+What is a traditional Japanese poem with a 5-7-5 sound pattern called?|Haiku|Limerick|Sonnet|Ballad
+How many lines are in a traditional sonnet?|14|8|12|16
+Which language is the term bonjour from?|French|Italian|Spanish|German
+Which word means thank you in Spanish?|Gracias|Bonjour|Danke|Ciao
+What is the plural of mouse when referring to the animal?|Mice|Mouses|Mouse|Meese
+Which word is a palindrome?|Level|Letter|Logic|Lemon
+Which is the past tense of swim?|Swam|Swimmed|Swum|Swimming
+Which punctuation mark usually ends a direct question?|Question mark|Comma|Semicolon|Apostrophe
+Which is a synonym for rapid?|Fast|Slow|Quiet|Wide
+Which of these foods is usually made from milk?|Cheese|Bread|Pasta|Rice
+What is the main ingredient in popcorn?|Maize|Wheat|Barley|Oats
+Which fruit is traditionally used in a tarte Tatin?|Apple|Lemon|Banana|Orange
+Which country is associated with sushi?|Japan|Italy|Mexico|Greece
+Which herb is commonly paired with mozzarella and tomatoes in a Caprese salad?|Basil|Mint|Rosemary|Sage
+Which type of pasta name translates as little strings?|Spaghetti|Penne|Fusilli|Farfalle
+Which fruit is dried to make a prune?|Plum|Grape|Peach|Apricot
+What is a dried grape called?|Raisin|Prune|Date|Fig
+Which nut is traditionally used in marzipan?|Almond|Walnut|Hazelnut|Chestnut
+Which part of an egg is typically yellow?|Yolk|White|Shell|Albumen
+Which board game uses a queen and a king?|Chess|Draughts|Dominoes|Backgammon
+How many pieces does each player begin with in standard chess?|16|12|20|24
+What is the highest possible score from three standard darts?|180|150|170|200
+How many points is the centre bullseye on a standard dartboard?|50|25|40|60
+How many numbered balls are used in a standard game of 8-ball pool?|15|8|9|22
+In tennis, what is the score called at 40–40?|Deuce|Love|Advantage|Match point
+In golf, what is two under par on one hole called?|Eagle|Birdie|Bogey|Albatross
+Which event consists of swimming, cycling and running?|Triathlon|Decathlon|Biathlon|Pentathlon
+Which sport traditionally uses a pommel horse?|Gymnastics|Equestrian|Athletics|Fencing
+How many players are on a football team on the pitch at kick-off?|11|9|10|12
+What is the usual name of the person who judges a cricket match on the field?|Umpire|Referee|Goalkeeper|Coach
+What is the name of the first month of the Gregorian calendar?|January|March|July|December
+How many days are in a leap year?|366|364|365|367
+Which month has 28 days in a non-leap year?|February|April|July|November
+What annual celebration is on 31 October?|Halloween|Christmas|Easter|Boxing Day
+What date is Boxing Day in the UK?|26 December|24 December|25 December|31 December
+Which day follows Sunday?|Monday|Tuesday|Saturday|Friday
+Which direction is opposite north-east?|South-west|North-west|South-east|North
+What is the standard unit of electrical current?|Ampere|Volt|Watt|Ohm
+Which unit measures frequency?|Hertz|Joule|Newton|Pascal
+Which unit measures force?|Newton|Kelvin|Watt|Hertz
+Which tool is used to measure temperature?|Thermometer|Barometer|Compass|Anemometer
+Which instrument measures atmospheric pressure?|Barometer|Thermometer|Speedometer|Odometer
+Which instrument measures wind speed?|Anemometer|Hygrometer|Thermometer|Barometer
+Which natural phenomenon is measured on magnitude scales such as the moment magnitude scale?|Earthquakes|Rainfall|Wind speed|Tides
+What is the name for the bright flash caused by electrical discharge during a storm?|Lightning|Thunder|Hail|Fog
+`)){add('General Knowledge',question,answer,wrong)}
+// Replace shared reverse prompts with distinct questions while keeping IDs stable.
+const replacements=[
+['TV & Film',27,'Which film features a speeding bus that must stay above 50 mph?','Speed','Die Hard','Point Break','The Rock'],
+['Music',39,'Which musical instrument does a drummer primarily play?','Drums','Bass guitar','Harp','Saxophone'],
+['Music',49,'Which band recorded the album A Night at the Opera?','Queen','Radiohead','The Who','The Rolling Stones'],
+['Music',55,'Which British band recorded the album Brothers in Arms?','Dire Straits','Pink Floyd','Genesis','The Police'],
+['Music',69,'Which band recorded Nevermind?','Nirvana','Green Day','Pearl Jam','Oasis'],
+['Music',73,'Which singer released the album 1989?','Taylor Swift','Adele','Dua Lipa','Katy Perry'],
+['Britain',15,'Which English city is home to York Minster?','York','Bath','Chester','Oxford'],
+['Britain',47,'Which landmark is beside the Westminster end of Westminster Bridge?','Big Ben and the Houses of Parliament','Tower Bridge','St Paul’s Cathedral','Nelson’s Column'],
+['Britain',49,'Which London park contains the Royal Observatory?','Greenwich Park','Hyde Park','Regent’s Park','Richmond Park'],
+['History',35,'Who won the Battle of Hastings?','William the Conqueror','Harold Godwinson','Edward the Confessor','Alfred the Great'],
+['History',45,'Which organisation was founded in 1945 to promote international cooperation?','United Nations','European Union','NATO','League of Nations'],
+['History',67,'Which waterway links the Atlantic and Pacific oceans through Central America?','Panama Canal','Suez Canal','Kiel Canal','Corinth Canal'],
+['History',73,'What was the name of the first artificial Earth satellite?','Sputnik 1','Apollo 11','Voyager 1','Explorer 1'],
+['History',79,'Which mountain was first successfully climbed by Edmund Hillary and Tenzing Norgay in 1953?','Everest','K2','Kilimanjaro','Mont Blanc'],
+['History',81,'Which British king abdicated in 1936?','Edward VIII','George V','George VI','Edward VII'],
+['History',95,'Which country held the first modern Olympic Games in 1896?','Greece','France','Italy','Britain'],
+['History',99,'Who became president of South Africa in 1994?','Nelson Mandela','Desmond Tutu','F. W. de Klerk','Thabo Mbeki'],
+['Books & Literature',69,'What is the name of the miser in A Christmas Carol?','Ebenezer Scrooge','Oliver Twist','David Copperfield','Mr Pickwick']
+];
+for(const [topic,i,question,answer,...wrong] of replacements){const options=shuffle([answer,...wrong]);bank[topic][i]={id:topic+'-'+i,question,options,answer:options.indexOf(answer)}}
 function forTopic(topic,decade){return bank[topic==='Decades'?decade:topic]||[]}
 const api={bank,topics,decades,forTopic};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.QuizBank=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
