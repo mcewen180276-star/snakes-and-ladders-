@@ -2,6 +2,7 @@ package com.mcewen.serpentsummit;
 
 import android.content.res.AssetManager;
 import org.json.JSONObject;
+import org.json.JSONArray;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
@@ -103,14 +104,29 @@ final class LanServer implements Closeable {
             JSONObject view=r.secret==null?null:r.secret.optJSONObject("views").optJSONObject(id);
             return view==null?new JSONObject():new JSONObject(view.toString());
         }
+        if(op.equals("/api/spectator")&&method.equals("GET")){
+            JSONObject member=r.data.getJSONObject("members").optJSONObject(id);
+            if(member==null||!"tv".equals(member.optString("role"))||!"treasure".equals(r.data.getJSONObject("state").optString("kind")))throw new HttpError(403,"TV viewers only.");
+            JSONObject view=r.secret==null?null:r.secret.optJSONObject("spectator");
+            return view==null?new JSONObject():new JSONObject(view.toString());
+        }
         if(!method.equals("POST"))throw new HttpError(405,"Method not allowed");
         if(op.equals("/api/request")){
             JSONObject m=r.data.getJSONObject("members").optJSONObject(id);JSONObject state=r.data.getJSONObject("state");
             if(m==null||!m.optString("role").equals("player"))throw new HttpError(403,"Spectators cannot play.");
             JSONObject req=body.getJSONObject("request");
-            if(req.optInt("rev",-1)!=state.optInt("rev")||!state.optString("status").equals("playing")||req.toString().length()>200)throw new HttpError(409,"Turn changed. Try again.");
-            if(!req.optString("type").matches("roll|move|drop|bet|hit|stand|lmove|dplay|drawtile|dpass|pdraw|pcheck|pbet|pcall|pfold|rdraw|rdiscard|yroll|yscore|flip|praise|sflip|snap|qroll|qanswer"))throw new HttpError(400,"Invalid move.");
-            if("snap".equals(req.optString("type")))req.put("at",System.currentTimeMillis());
+            boolean race="treasure".equals(state.optString("kind")),swap="rswap".equals(req.optString("type"));
+            if(race!=swap)throw new HttpError(400,"Invalid move.");
+            if(req.optInt("rev",-1)!=(race?state.optInt("raceRound",-2):state.optInt("rev"))||!state.optString("status").equals("playing")||req.toString().length()>200)throw new HttpError(409,"Turn changed. Try again.");
+            if(!req.optString("type").matches("roll|move|drop|bet|hit|stand|lmove|dplay|drawtile|dpass|pdraw|pcheck|pbet|pcall|pfold|rdraw|rdiscard|yroll|yscore|flip|praise|sflip|snap|qroll|qanswer|rswap"))throw new HttpError(400,"Invalid move.");
+            if(race){
+                JSONArray players=state.getJSONArray("players");boolean valid=false;
+                for(int i=0;i<players.length();i++){JSONObject player=players.getJSONObject(i);if(id.equals(player.optString("uid"))&&req.optInt("seq",-1)==player.optInt("seq",-2)){valid=true;break;}}
+                if(!valid)throw new HttpError(409,"Move already processed.");
+                JSONObject previous=r.data.getJSONObject("requests").optJSONObject(id);
+                if(previous!=null&&previous.optInt("rev",-1)==req.optInt("rev")&&previous.optInt("seq",-1)==req.optInt("seq")&&previous.optInt("from",-1)==req.optInt("from")&&previous.optInt("to",-1)==req.optInt("to"))return new JSONObject().put("ok",true);
+            }
+            if(race||"snap".equals(req.optString("type")))req.put("at",System.currentTimeMillis());
             r.data.getJSONObject("requests").put(id,req);
         }else if(op.equals("/api/chat")){
             JSONObject member=r.data.getJSONObject("members").optJSONObject(id);
@@ -132,8 +148,14 @@ final class LanServer implements Closeable {
          }else if(op.equals("/api/pontoon")){
             if(!host)throw new HttpError(403,"Host only.");
             JSONObject next=body.getJSONObject("state"),priv=body.getJSONObject("private");
-            if(!next.optString("kind").matches("pontoon|dominoes|poker|rummy|snap|quiz")||!next.optString("kind").equals(r.data.getJSONObject("state").optString("kind"))||next.optInt("rev",-1)!=r.data.getJSONObject("state").optInt("rev")+1||priv.getJSONObject("admin").optInt("rev",-1)!=next.optInt("rev")||priv.optJSONObject("views")==null)throw new HttpError(409,"State changed.");
-            r.secret=priv;r.data.put("state",next);r.data.put("requests",new JSONObject());
+            if(!next.optString("kind").matches("pontoon|dominoes|poker|rummy|snap|quiz|treasure")||!next.optString("kind").equals(r.data.getJSONObject("state").optString("kind"))||next.optInt("rev",-1)!=r.data.getJSONObject("state").optInt("rev")+1||priv.getJSONObject("admin").optInt("rev",-1)!=next.optInt("rev")||priv.optJSONObject("views")==null)throw new HttpError(409,"State changed.");
+            JSONObject keep=new JSONObject();
+            if("treasure".equals(next.optString("kind"))&&"playing".equals(next.optString("status"))){
+                JSONArray players=next.getJSONArray("players");JSONObject requests=r.data.getJSONObject("requests");
+                for(int i=0;i<players.length();i++){JSONObject player=players.getJSONObject(i);String playerId=player.getString("uid");JSONObject req=requests.optJSONObject(playerId);
+                    if(req!=null&&"rswap".equals(req.optString("type"))&&req.optInt("rev",-1)==next.optInt("raceRound")&&req.optInt("seq",-1)==player.optInt("seq"))keep.put(playerId,req);}
+            }
+            r.secret=priv;r.data.put("state",next);r.data.put("requests",keep);
         }else if(op.equals("/api/state")){
             if(!host)throw new HttpError(403,"Only the host can update the board.");
             JSONObject next=body.getJSONObject("state");if(next.optInt("rev",-1)!=r.data.getJSONObject("state").optInt("rev")+1)throw new HttpError(409,"State changed.");

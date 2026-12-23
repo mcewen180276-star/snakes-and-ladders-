@@ -1,11 +1,18 @@
-# Serpent Summit — Android V1.9.0
+# Serpent Summit — Android V2.0.0
 Twelve games with offline computer opponents, Wi-Fi rooms and online multiplayer.
 
-## Install V1.9.0
+## Install V2.0.0
 1. Extract this complete source ZIP into your existing GitHub repository, **mcewen180276-star/snakes-and-ladders-**. Upload/replace files at the repository root. Keep the hidden `.github` folder, `app`, `docs`, Gradle files and `firebase.rules.json`.
 2. Open **Actions → Build Android APK → Run workflow** (a push to main/master also starts a build).
-3. When the run is green, download the Serpent-Summit-V1.9.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
+3. When the run is green, download the Serpent-Summit-V2.0.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
 4. The workflow also attempts to publish a GitHub Release. If this step fails, the APK artifact is still available. Give GitHub Actions repository Contents read/write (Settings → Actions → General → Workflow permissions) if necessary.
+
+## V2.0.0 — Treasure Rush and compact Summit Quiz
+- **Treasure Rush (2 players):** original 8×8 gem matching race. Swipe or tap adjacent gems to make a horizontal/vertical match of 3; matching 4 or more clears a whole line of normal gems. Gravity and chain reactions clear a path for golden treasures to drop through the bottom. Set a target of 1–30 treasures. Fresh randomly generated boards; no starting matches or dead boards. Six theme palettes. Offline vs a computer, with a resumable game and two computer speeds.
+- **Simultaneous online/Wi-Fi:** each player moves independently, with locally predicted swaps (up to four queued) and host validation. Players see their own board and their rival's remaining count. The public room state never includes the actual boards. TV invitations create a separate read-only role with both boards; use the TV browser or a separate spectator device to cast. Compatible independent Android presentation displays can use Cast to TV directly; mirroring a controller cannot reveal the split-screen boards. Room host is trusted and arbitrates rounds; latency may affect very close finishes. This is casual play, not an anti-cheat system.
+- **Quiz:** dice, board, question and four answers are kept together. On wider screens the question panel is beside the board; on narrow portrait screens the die stays beside the smaller board and answers use a compact two-column panel immediately underneath. Board camera and topic key collapse; all V1.9 topics, question packs, boards and themes remain.
+- Version code 12, version name 2.0.0. Existing application ID, update workflow, and local save keys unchanged. Publish the V2.0 Firebase rules and refresh GitHub Pages from /docs before online Treasure Rush. All participants should use the updated app/web page.
+- Tested game engines and mock multiplayer services; real Android APK installation, physical TV casting and live Firebase deployment require verification.
 
 ## V1.9.0 — Themed tables, new Summit Quiz and Flipstone
 - Bowling has been removed from game menus, native routing, engines and new online rooms. The old bowling.html page redirects to Flipstone so a ZIP upload over previous GitHub files retires the old page.

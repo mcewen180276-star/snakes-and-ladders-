@@ -1,0 +1,13 @@
+(function(){'use strict';
+const $=id=>document.getElementById(id),T=TreasureEngine,V=TreasureView,app=window.AndroidGame,uid='me',key='summit-solo-treasure';let pair=null,cfg=null,timer=0,gen=0;
+function save(){if(!pair)return;const raw=JSON.stringify({kind:'treasure',pair,cfg});try{if(app?.saveSolo)app.saveSolo('treasure',raw);else localStorage.setItem(key,raw)}catch(_){}}
+window.saveGame=save;
+function render(){if(!pair)return;const s=pair.state;document.body.dataset.tableTheme=s.theme||'classic';$('soloGame').hidden=false;$('soloAgain').hidden=s.status!=='finished';V.render($('soloGame'),s,{uid,own:pair.secret.boards[uid],can:s.status==='playing',move:human})}
+function move(actor,from,to){if(!pair||pair.state.status!=='playing')return false;const s=pair.state,m=s.players.find(x=>x.uid===actor),req={type:'rswap',rev:s.raceRound,seq:m.seq,from,to,at:Date.now()},result=T.applyBatch(s,pair.secret,{[actor]:req},{me:{role:'player'},bot:{role:'player'}});if(!result)return false;pair=result;render();save();if(pair.state.status==='finished')clearTimeout(timer);return true}
+function human(a,b){return move(uid,a,b)}
+function schedule(){clearTimeout(timer);const id=gen;if(!pair||pair.state.status!=='playing')return;timer=setTimeout(()=>{if(id!==gen||pair.state.status!=='playing')return;const v=pair.secret.boards.bot,m=T.ai(v,cfg.difficulty==='casual');if(m)move('bot',m.from,m.to);schedule()},cfg.difficulty==='casual'?2300:1350)}
+function fresh(repeat=false){try{if(!repeat){cfg={name:$('soloName').value.trim().slice(0,22)||'Player',theme:$('soloTheme').value||'classic',target:T.target(Number($('soloTreasureTarget').value)),difficulty:$('soloDifficulty').value}}clearTimeout(timer);gen++;pair=T.start({kind:'treasure',rev:pair?.state?.rev||0,theme:cfg.theme,raceTarget:cfg.target,rule:'exact',layout:'classic',status:'lobby'},{me:{name:cfg.name,role:'player',joinedAt:0},bot:{name:'Computer',role:'player',joinedAt:1}});$('soloError').textContent='';$('soloSetup').hidden=true;render();save();schedule()}catch(e){$('soloError').textContent=e.message;$('soloSetup').hidden=false}}
+$('soloNew').onclick=()=>fresh();$('soloAgain').onclick=()=>fresh(true);$('soloSettings').onclick=()=>{$('soloSetup').hidden=!$('soloSetup').hidden};
+try{const v=JSON.parse(app?.loadSolo?app.loadSolo('treasure'):localStorage.getItem(key));if(v?.kind==='treasure'&&v.pair?.secret?.boards?.me){pair=v.pair;cfg=v.cfg;$('soloName').value=cfg.name;$('soloTreasureTarget').value=cfg.target;$('soloTheme').value=cfg.theme;$('soloDifficulty').value=cfg.difficulty;$('soloSetup').hidden=true;render();schedule()}}catch(_){}
+window.addEventListener('pagehide',save);
+})();

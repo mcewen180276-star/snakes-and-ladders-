@@ -1,6 +1,7 @@
 /* Integration smoke test: browser-like DOM and mock LAN transport. No actual network or Android device. */
 const assert=require('assert'),fs=require('fs'),vm=require('vm'),path=require('path'),crypto=require('crypto').webcrypto;
 const folder=path.join(__dirname,'../app/src/main/assets/game'),read=f=>fs.readFileSync(path.join(folder,f),'utf8');
+const TreasureEngine=require(path.join(folder,'treasure-engine.js')),TreasureClient=require(path.join(folder,'treasure-client.js'));
 const NetworkRules=require(path.join(folder,'network-rules.js')),DraughtsEngine=require(path.join(folder,'draughts-engine.js')),FourEngine=require(path.join(folder,'four-engine.js'));
 class Node {
  constructor(){this.hidden=false;this.scrollTop=0;this.scrollHeight=0;this.clientHeight=0;this.value='';this.textContent='';this.children=[];this.dataset={};this.style={setProperty(){}};this.classList={toggle(){},add(){},remove(){}};this.parts={h1:new Leaf(),p:new Leaf()}}
@@ -24,7 +25,7 @@ function cloudFetch(parsed,opt){
  if(parsed.hostname==='identitytoolkit.googleapis.com'){const id='cloud'+(++cloudCount);return reply({localId:id,idToken:id,refreshToken:id,expiresIn:'3600'})}
  const [,prefix,code,...tail]=parsed.pathname.replace(/\.json$/,'').split('/');const method=opt.method||'GET',uid=parsed.searchParams.get('auth');
  const value=opt.body?JSON.parse(opt.body,(k,v)=>v&&v['.sv']==='timestamp'?Date.now():v):null;
- if(prefix==='pontoonPrivate'){const r=cloudRooms[code],p=cloudPrivate[code];if(method!=='GET'||!r)return reply({error:'Permission denied'},false);if(r.host!==uid&&!(tail[0]==='views'&&tail[1]===uid&&r.members[uid]?.role==='player'))return reply({error:'Permission denied'},false);return reply(tail.reduce((o,k)=>o?.[k],p)||null)}
+ if(prefix==='pontoonPrivate'){const r=cloudRooms[code],p=cloudPrivate[code];if(method!=='GET'||!r)return reply({error:'Permission denied'},false);if(r.host!==uid&&!(tail[0]==='views'&&tail[1]===uid&&r.members[uid]?.role==='player')&&!(tail[0]==='spectator'&&r.members[uid]?.role==='tv'&&r.state.kind==='treasure'))return reply({error:'Permission denied'},false);return reply(tail.reduce((o,k)=>o?.[k],p)||null)}
  if(prefix===''&&method==='PATCH'){const entries=Object.entries(value);for(const [key] of entries){const [,c]=key.split('/');assert.equal(cloudRooms[c].host,uid)}for(const [key,v] of entries){const [base,c,last]=key.split('/');if(base==='pontoonPrivate'){if(v===null)delete cloudPrivate[c];else cloudPrivate[c]=v}else if(last==='state')cloudRooms[c].state=v;else if(v===null)delete cloudRooms[c];for(const stream of cloudStreams)if(stream.room===c)setTimeout(()=>stream.emit('patch'),5)}return reply(value)}
  assert.equal(prefix,'rooms');
  let r=cloudRooms[code];
@@ -39,11 +40,12 @@ function fetch(url,opt){
  const parsed=new URL(url,'http://192.168.1.12:8765');if(parsed.protocol==='https:')return cloudFetch(parsed,opt);const op=parsed.pathname.split('/').pop(),body=opt.body?JSON.parse(opt.body):{},token=opt.headers?.Authorization?.slice(7),id=ids[token];let result={ok:true};
  if(op==='create'||op==='join'){let uid='user'+(++count),t='token'+count;ids[t]=uid;if(op==='create'){room={host:uid,state:body.state,members:{},requests:{},chat:{}};rooms[body.code]=room;}else room=rooms[body.code];assert(room);room.members[uid]={name:body.name,role:body.role,joinedAt:count};result={uid,token:t};}
  else if(op==='room')result=rooms[parsed.searchParams.get('code')];
- else if(op==='pontoon'){assert.equal(room.host,id);room.state=structuredClone(body.state);room.requests={};lanPrivate[body.code]=body.private}
+ else if(op==='pontoon'){assert.equal(room.host,id);room.state=structuredClone(body.state);room.requests=room.state.kind==='treasure'?Object.fromEntries(Object.entries(room.requests).filter(([id,r])=>r.rev===room.state.raceRound&&r.seq===room.state.players.find(p=>p.uid===id)?.seq)):{};lanPrivate[body.code]=body.private}
  else if(op==='admin'){const c=parsed.searchParams.get('code');assert.equal(rooms[c].host,id);result=lanPrivate[c]?.admin||{}}
+ else if(op==='spectator'){const c=parsed.searchParams.get('code');assert.equal(rooms[c].members[id].role,'tv');result=lanPrivate[c]?.spectator||{}}
  else if(op==='hand'){const c=parsed.searchParams.get('code');assert.equal(rooms[c].members[id].role,'player');result=lanPrivate[c]?.views[id]||{}}
  else if(op==='chat'){assert.equal(room.members[id].role,'player');room.chat[body.id]={uid:id,name:room.members[id].name,text:body.text,at:Date.now()}}
- else if(op==='request'){if(body.request.type==='snap')body.request.at=Date.now();room.requests[id]=body.request;}
+ else if(op==='request'){if(['snap','rswap'].includes(body.request.type))body.request.at=Date.now();room.requests[id]=body.request;}
  else if(op==='state'){room.state=structuredClone(body.state);room.requests={}}
  else if(op==='close'){if(stallCleanup)return new Promise(()=>{});delete rooms[body.code];closed++;}
  else if(op==='leave'){if(stallCleanup)return new Promise(()=>{});delete room.members[id];delete room.requests[id];departed++;}
@@ -55,10 +57,10 @@ function client(url,android=false,live=true){
  for(let id of ['room','leave','lobby','play','fourStage','checkStage','start','rematch','resetRoom','manualJoin','netMenu','tvToggle','actionOverlay','chatToggle','chatPanel','chatBadge'])nodes[id].hidden=true;nodes.start.disabled=true;nodes.ptStart.value='100';nodes.ptMin.value='5';nodes.ptMax.value='25';nodes.netLudoTheme.value='classic';nodes.netPokerStart.value='100';nodes.netPokerAnte.value='5';nodes.netPokerBet.value='10';
  Object.assign(nodes.kind,{value:'snakes'});Object.assign(nodes.role,{value:'player'});Object.assign(nodes.theme,{value:'jungle'});Object.assign(nodes.rule,{value:'exact'});Object.assign(nodes.layout,{value:'random'});Object.assign(nodes.checkTheme,{value:'walnut'});Object.assign(nodes.netFourTheme,{value:'lagoon'});
  const storage=new Map(),document={getElementById:id=>nodes[id],body:new Node(),createElement:()=>new Node(),querySelectorAll:()=>[],execCommand:()=>true};
- const context={console,document,...require(path.join(folder,'party-engine.js')),QuizBank:require(path.join(folder,'quiz-bank.js')),FlipEngine:require(path.join(folder,'flip-engine.js')),PontoonEngine:require(path.join(folder,'pontoon-engine.js')),LudoEngine:require(path.join(folder,'ludo-engine.js')),DominoEngine:require(path.join(folder,'domino-engine.js')),PokerEngine:require(path.join(folder,'cards-engine.js')).Poker,RummyEngine:require(path.join(folder,'cards-engine.js')).Rummy,YachtEngine:require(path.join(folder,'dice-bowl-engine.js')).Yacht,BowlingEngine:require(path.join(folder,'dice-bowl-engine.js')).Bowling,location:loc,URL,URLSearchParams,crypto,AbortController,NetworkRules,DraughtsEngine,FourEngine,NetBoard:{set(){},refresh(){},view(){}},BoardCamera:{attach:()=>({action(){}})},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch,navigator:{},confirm:()=>{throw Error('JS confirm is unavailable in Android WebView')},setTimeout:(fn,ms)=>{const t=setTimeout(()=>{pendingTimers.delete(t);fn()},ms);pendingTimers.add(t);return t},clearTimeout:t=>{clearTimeout(t);pendingTimers.delete(t)}};
+ const context={console,document,TreasureEngine,TreasureClient,...require(path.join(folder,'party-engine.js')),QuizBank:require(path.join(folder,'quiz-bank.js')),FlipEngine:require(path.join(folder,'flip-engine.js')),PontoonEngine:require(path.join(folder,'pontoon-engine.js')),LudoEngine:require(path.join(folder,'ludo-engine.js')),DominoEngine:require(path.join(folder,'domino-engine.js')),PokerEngine:require(path.join(folder,'cards-engine.js')).Poker,RummyEngine:require(path.join(folder,'cards-engine.js')).Rummy,YachtEngine:require(path.join(folder,'dice-bowl-engine.js')).Yacht,BowlingEngine:require(path.join(folder,'dice-bowl-engine.js')).Bowling,location:loc,URL,URLSearchParams,crypto,AbortController,NetworkRules,DraughtsEngine,FourEngine,NetBoard:{set(){},refresh(){},view(){}},BoardCamera:{attach:()=>({action(){}})},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch,navigator:{},confirm:()=>{throw Error('JS confirm is unavailable in Android WebView')},setTimeout:(fn,ms)=>{const t=setTimeout(()=>{pendingTimers.delete(t);fn()},ms);pendingTimers.add(t);return t},clearTimeout:t=>{clearTimeout(t);pendingTimers.delete(t)}};
  if(live)context.EventSource=MockEventSource;
  if(android)context.AndroidGame={getLanAddress:()=>loc.origin,shareInvite:url=>{shared=url},copyInvite:url=>{copied=url},toggleFullscreen(){},checkUpdates(){},openOffline(){navigated='snakes'},openOfflineGame(kind){navigated=kind},closeLocalRoom(code,token){if(stallCleanup)return false;if(rooms[code]&&rooms[code].host===ids[token]){delete rooms[code];closed++;return true}return false},openLanGuest(){},setPrivateScreen(on){nodes.secure=on},showPresentation(){return false},openCastSettings(){nodes.castOpened=true}};
- context.window=context;vm.createContext(context);vm.runInContext(read('four-view.js'),context);vm.runInContext(read('extra-view.js'),context);vm.runInContext(read('arcade-view.js'),context);vm.runInContext(read('party-view.js'),context);vm.runInContext(read('quiz-setup.js'),context);vm.runInContext(read('multiplayer.js'),context);nodes.context=context;nodes.nativeBack=()=>context.handleNativeBack();return nodes;
+ context.window=context;vm.createContext(context);vm.runInContext(read('four-view.js'),context);vm.runInContext(read('extra-view.js'),context);vm.runInContext(read('arcade-view.js'),context);vm.runInContext(read('party-view.js'),context);vm.runInContext(read('quiz-setup.js'),context);vm.runInContext(read('treasure-view.js'),context);vm.runInContext(read('multiplayer.js'),context);nodes.context=context;nodes.nativeBack=()=>context.handleNativeBack();return nodes;
 }
 const wait=(fn,ms=4000)=>{const caller=Error('wait timed out');return new Promise((resolve,reject)=>{let before=Date.now();function tick(){if(fn())resolve();else if(Date.now()-before>ms)reject(caller);else setTimeout(tick,30)}tick()})};
 (async()=>{
@@ -159,6 +161,25 @@ const wait=(fn,ms=4000)=>{const caller=Error('wait timed out');return new Promis
  }
  console.log('PASS: Poker, Rummy, Yacht, Flipstone, Snap and Quiz simulated Wi-Fi and Firebase moves; public/read-only TV, player-only hands and cleanup.');
 
+ for(const onlineMode of [false,true]){
+  const host=client('http://192.168.1.12:8765/multiplayer.html#game=treasure',true);if(onlineMode){host.onlineMode.onclick();host.db.value='https://abc-default-rtdb.firebaseio.com';host.key.value='AIza12345678901234567890'}
+  host.netTreasureTarget.value='5';await host.roomForm.onsubmit({preventDefault(){}});assert(!host.room.hidden,host.error.textContent);
+  const guest=client(host.playerLink.value);await guest.roomForm.onsubmit({preventDefault(){}});const viewer=client(host.tvLink.value);await wait(()=>!viewer.room.hidden&&host.start.disabled===false);await host.start.onclick();
+  const c=new URLSearchParams(new URL(host.playerLink.value).hash.slice(1)).get(onlineMode?'online':'lan'),get=()=>onlineMode?cloudRooms[c]:rooms[c],priv=()=>onlineMode?cloudPrivate[c]:lanPrivate[c];
+  function grids(node){return (node.className==='rush-grid'?[node]:[]).concat(...node.children.map(grids))}
+  await wait(()=>grids(host.treasureStage).length===1&&grids(guest.treasureStage).length===1&&grids(viewer.treasureStage).length===2);
+  assert(!get().state.board&&!get().state.players.some(p=>p.board));assert(host.secure);assert(grids(viewer.treasureStage).every(g=>g.children.every(x=>!x.onclick)));
+  const ids=get().state.players.map(p=>p.uid);
+  assert(!('rng'in priv().spectator.boards[ids[0]]));
+  if(onlineMode){assert(!(await cloudFetch(new URL('https://abc-default-rtdb.firebaseio.com/pontoonPrivate/'+c+'/spectator.json?auth='+ids[1]),{})).ok);assert(!(await cloudFetch(new URL('https://abc-default-rtdb.firebaseio.com/pontoonPrivate/'+c+'/views/'+ids[0]+'.json?auth='+ids[1]),{})).ok)}
+  function click(boardClient,v){const m=TreasureEngine.legal(v.board)[0],grid=grids(boardClient.treasureStage)[0];grid.children[m.from].onclick();grid.children[m.to].onclick();return TreasureEngine.moveBoard(v,m.from,m.to)}
+  let a=click(host,priv().views[ids[0]]),b=click(guest,priv().views[ids[1]]);
+  a=click(host,a);b=click(guest,b);await wait(()=>get().state.players.every(p=>p.seq===2));
+  assert.deepEqual(priv().views[ids[0]].board,a.board);assert.deepEqual(priv().views[ids[1]].board,b.board);
+  await wait(()=>grids(viewer.treasureStage).length===2);host.leave.onclick();await host.actionConfirm.onclick();await wait(()=>guest.room.hidden&&viewer.room.hidden);
+  if(onlineMode)assert(!cloudPrivate[c]);
+  console.log('PASS: simultaneous queued Treasure Rush moves, independent boards, read-only TV and cleanup ('+(onlineMode?'Firebase':'LAN')+').');
+ }
  console.log('PASS: Pontoon simulated LAN and Firebase, limits, private hand delivery, TV-only table, casting privacy switch, reveal, carried chips, private cleanup.');
  console.log('PASS: Firebase mock online live notifications, two turns, chat, denied-message retry, read-only TV, fallback polling and stream cleanup.');
  console.log('PASS: invitations, two synchronized moves, bidirectional chat/unread/spectator permissions, TV viewer, host confirmation, cancel, native back, single-player instant leave, timeout fallback, active guest departure.');

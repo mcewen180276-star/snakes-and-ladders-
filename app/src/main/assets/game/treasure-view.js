@@ -1,0 +1,30 @@
+(function(root){'use strict';
+const T=root.TreasureEngine,E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==null&&text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
+const symbols=['','●','◆','⬢','✦','■','▲','✥'],names=['','Coral orb','Azure diamond','Jade hexagon','Violet star','Amber block','Frost triangle','Golden treasure'];
+function B(label,fn,cls='outline-btn',disabled=false){const e=E('button',label,cls);e.type='button';e.onclick=fn;e.disabled=disabled;return e}
+function gem(v){const g=E('span',symbols[v]||'','rush-gem gem-'+v);return g}
+function board(s,view,player,interactive,move,stage,key){const wrap=E('section',null,'rush-player-board'),heading=E('div',null,'rush-board-heading');heading.append(E('strong',player.name),E('span',String(view.remaining)+' left','rush-remaining'));wrap.append(heading);
+ const progress=E('div',null,'rush-progress'),fill=E('span');fill.style.width=(100*(s.raceTarget-view.remaining)/s.raceTarget)+'%';progress.append(fill);wrap.append(progress);
+ const grid=E('div',null,'rush-grid'),last=stage.dataset['rush'+key],sig=view.round+':'+view.seq,animate=last!==sig&&view.seq>0;stage.dataset['rush'+key]=sig;
+ const selectedKey='select'+key;if(last!==sig)stage.dataset[selectedKey]='';let chosen=stage.dataset[selectedKey]===''||stage.dataset[selectedKey]===undefined?-1:Number(stage.dataset[selectedKey]),cells=[],drag=null,skipClick=false;
+ function choose(i){if(!interactive)return;if(skipClick){skipClick=false;return}if(chosen===i){chosen=-1;stage.dataset[selectedKey]='';cells.forEach(c=>c.classList.remove('chosen'));return}if(chosen>=0&&T.adjacent(chosen,i)){const a=chosen;chosen=-1;stage.dataset[selectedKey]='';cells.forEach(c=>c.classList.remove('chosen'));if(!move(a,i)){grid.classList.add('invalid');setTimeout(()=>grid.classList.remove('invalid'),260)}return}chosen=i;stage.dataset[selectedKey]=String(i);cells.forEach((c,j)=>c.classList.toggle('chosen',j===i))}
+ view.board.forEach((v,i)=>{const c=E(interactive?'button':'div',null,'rush-cell'+(i===chosen?' chosen':'')+(animate&&view.last?.cleared?.includes(i)?' falling':''));if(interactive){c.type='button';c.onclick=()=>choose(i);c.onpointerdown=e=>{drag={i,x:e.clientX,y:e.clientY};try{c.setPointerCapture(e.pointerId)}catch(_){}};c.onpointercancel=()=>{drag=null};c.onpointerup=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.max(Math.abs(dx),Math.abs(dy))>12){const from=drag.i,to=Math.abs(dx)>Math.abs(dy)?from+(dx>0?(from%8<7?1:0):(from%8>0?-1:0)):from+(dy>0?(from<56?8:0):(from>=8?-8:0));skipClick=true;setTimeout(()=>{skipClick=false},250);chosen=-1;stage.dataset[selectedKey]='';cells.forEach(cell=>cell.classList.remove('chosen'));if(from!==to&&!move(from,to)){grid.classList.add('invalid');setTimeout(()=>grid.classList.remove('invalid'),260)}}drag=null}}
+  c.setAttribute('aria-label',(names[v]||'Empty')+' · row '+(1+(i>>3))+', column '+(1+i%8));c.append(gem(v));cells.push(c);grid.append(c)
+ });
+ wrap.append(grid);const exits=E('div',null,'rush-exits');for(let i=0;i<8;i++)exits.append(E('span','▼'));wrap.append(exits);
+ const message=view.last?.dropped?'+'+view.last.dropped+' treasure'+(view.last.dropped===1?'':'s')+' delivered!':view.last?.reshuffled?'No moves — board reshuffled':view.last?.chains>1?view.last.chains+'× cascade!':interactive?'Swap neighbours to match 3 or more':'';
+ if(message)wrap.append(E('div',message,'rush-chain'+(view.last?.dropped?' treasure-delivered':'')));return wrap}
+function standings(s,uid,own){const row=E('div',null,'rush-scorebar');for(const p of s.players){const remaining=p.uid===uid&&own?own.remaining:p.remaining;const panel=E('div',null,'rush-score'+(p.uid===uid?' mine':''));panel.append(E('span',p.name+(p.uid===uid?' · You':''),'rush-name'),E('strong',remaining+' / '+s.raceTarget,'rush-count'),E('span','treasures left','rush-label'));row.append(panel)}return row}
+function render(dst,s,opts={}){const {uid='',own=null,boards=null,can=false,move=()=>false,spectator=false,waiting=false,queued=0,blocked=false}=opts;const keep=own&&!spectator?[own.round,own.seq,own.remaining,s.status,can,queued].join(':'):'';
+ if(keep&&dst.dataset.rushRender===keep){const old=dst.querySelector?.('.rush-scorebar');if(old?.replaceWith){old.replaceWith(standings(s,uid,own));return}}
+ dst.dataset.rushRender=keep;dst.replaceChildren();const rootNode=E('div',null,'rush-stage'+(boards?' rush-tv':''));
+ const title=E('div',null,'rush-title');title.append(E('span','TREASURE RUSH','eyebrow'),E('h2',s.status==='finished'?s.log:'Race to the vault'),E('p',s.status==='finished'?'Race complete':s.raceTarget+' treasures · simultaneous play','rush-subtitle'));rootNode.append(title,standings(s,uid,own));
+ if(boards){const split=E('div',null,'rush-split');for(const p of s.players){const b=boards[p.uid];if(b)split.append(board(s,b,p,false,move,dst,p.uid===s.players[0].uid?'A':'B'))}rootNode.append(split)}
+ else if(spectator){rootNode.append(E('p',blocked?'Use the separate TV invitation on the TV or a casting viewer. Your player device can keep its private board.':'Connecting to both live boards…','rush-wait'))}
+ else if(own){const p=s.players.find(x=>x.uid===uid);if(p){rootNode.append(board(s,own,p,can&&s.status==='playing',move,dst,'Own'));const hint=E('div',null,'rush-foot');hint.append(E('span',waiting?'Synchronising…':queued?'Sending '+queued+' move'+(queued===1?'':'s')+'…':'Live','rush-sync'));if(can&&s.status==='playing')hint.append(B('Hint',()=>{const m=T.legal(own.board)[0];if(m){const g=rootNode.querySelector?.('.rush-grid');if(g){g.children[m.from]?.classList.add('hint');g.children[m.to]?.classList.add('hint');setTimeout(()=>{g.children[m.from]?.classList.remove('hint');g.children[m.to]?.classList.remove('hint')},1500)}}},'ghost-btn'));rootNode.append(hint)}}
+ else rootNode.append(E('p','Synchronising your private board…','rush-wait'));
+ if(s.status==='finished')rootNode.append(E('div',s.winner==='draw'?'PHOTO FINISH':s.winner===uid?'YOU WIN!':s.log,'rush-finish'));
+ dst.append(rootNode)
+}
+root.TreasureView={render};
+})(typeof globalThis!=='undefined'?globalThis:this);
