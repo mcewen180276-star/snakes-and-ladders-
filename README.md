@@ -1,11 +1,29 @@
-# Serpent Summit — Android V1.5.0
-Three original board games plus Pontoon / 21, with local Wi-Fi and remote online multiplayer.
+# Serpent Summit — Android V1.7.0
+Ten games with offline computer opponents, Wi-Fi rooms and online multiplayer.
 
-## Install V1.5.0
+## Install V1.7.0
 1. Extract this complete source ZIP into your existing GitHub repository, **mcewen180276-star/snakes-and-ladders-**. Upload/replace files at the repository root. Keep the hidden `.github` folder, `app`, `docs`, Gradle files and `firebase.rules.json`.
 2. Open **Actions → Build Android APK → Run workflow** (a push to main/master also starts a build).
-3. When the run is green, download the Serpent-Summit-V1.5.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
+3. When the run is green, download the Serpent-Summit-V1.7.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
 4. The workflow also attempts to publish a GitHub Release. If this step fails, the APK artifact is still available. Give GitHub Actions repository Contents read/write (Settings → Actions → General → Workflow permissions) if necessary.
+
+## V1.7.0 — Four more games
+All ten games are available in the game picker. The four new titles support offline vs computer (saved progress), local Wi-Fi, remote online, room chat and the existing public-only TV mode.
+- **Five-card draw Poker (2–6):** configure starting pretend chips, ante and fixed bet. Draw up to three replacement cards, then one check/bet/call/fold round. The best standard five-card poker hand wins; identical hands split the pot. Folded cards stay private. Chip balances carry across hands. No blinds, raises, side pots, money, real-world rewards or cash-out. If too few players can afford the ante, start a fresh session.
+- **Ten Pin Bowling (2–6):** aim and power controls, raised perspective lane, animated ball and simulated pinfall. Full ten-frame scoring, strike and spare bonuses, and tenth-frame bonus balls. This is a lightweight pinfall simulation, not a rigid-body physics engine. Highest total wins.
+- **Yacht Dice (2–6):** five dice, hold/unhold, up to three rolls each turn, 13-category scorecard, upper-section 35-point bonus at 63, automatic totals and winner.
+- **Seven-card Rummy (2–4):** draw from stock or the open discard and discard a card. Complete a seven-card hand entirely using sets of 3–4 equal ranks and same-suit runs of 3+. Aces low. Cannot immediately discard the open card just taken. If stock is exhausted or a hand reaches 120 turns, lowest remaining unmatched pip value wins. Ties draw. This is a simplified no-layoff variant.
+- **Private hands:** Poker and Rummy use the same private game-state backend as Pontoon and Dominoes. Public room data contains only permissible information (card counts, exposed discards, bets, totals); hands reveal when the game rules allow. The trusted host has technical access to authoritative private state; participants get their own hand, and independent TV viewers receive no private hand. Android secure-window protection and public-only mirroring mode remain. LAN HTTP is unencrypted; play on trusted Wi-Fi.
+- **Online upgrade:** Replace the entire Firebase Realtime Database rules with the bundled V1.7 rules and Publish. Upload all ZIP files to the existing GitHub repository, including `docs`, and wait for the APK and GitHub Pages deployment. Same application ID, signing setup, update system, previous games and saved data. No new Firebase project or paid backend required.
+- Automated tests cover all four engines, complete simulated games, offline computer controllers, and mock LAN/Firebase multiplayer exchanges. Actual Android APK build, TV casting and live Firebase rules deployment still require device testing.
+
+## V1.6.0 — Pontoon computer mode, Ludo and Dominoes
+- **Pontoon offline:** select Pontoon / 21 in the games menu and choose 1–5 computer opponents, casual or standard difficulty, your name and preset starting chips / minimum and maximum bet. No connection needed. The same automatic dealer and virtual-chip rules apply. The next hand carries balances forward. Games and settings resume after closing the app.
+- **Ludo:** 2–4 players, local Wi-Fi, online and offline against 1–3 computer opponents. Four themed board/counter styles, raised 3D-style board, flat/tilted view, six to enter, bonus roll on a moved six, capture on non-safe squares and exact finish. Start squares are safe; stacks do not block movement. Two players use opposite corners.
+- **Dominoes:** double-six draw dominoes, 2–4 players, offline vs 1–3 computer opponents or multiplayer. Select a legal tile and play left/right; draw when blocked, pass with an empty stock. First out wins; if all pass, lowest remaining pip total wins. Private tiles remain in each player's controller and publicly reveal at the end. TV shows only the public chain, player tile counts and stock.
+- **TV and room privacy:** the existing room links, chat, cast settings and separate TV display remain. Both Pontoon and Dominoes use the same separate private-state backend (legacy `pontoonPrivate` path); only the trusted host can read authoritative full state; individual players can read their own view. Use a trusted Wi-Fi network; LAN HTTP is not encrypted. Public-only display when casting privately held tiles; independent Android display depends on hardware, browser TV link remains the fallback.
+- **Firebase:** publish V1.6's complete `firebase.rules.json` before playing Ludo or Dominoes online, and upload the updated `docs/` companion page to GitHub Pages. No new project or paid service. Existing chat, prior games, app identity, upgrade signing configuration and offline saves retained.
+- Poker, Ten Pin Bowling, Yacht Dice and Rummy were added in V1.7.
 
 ## V1.5.0 — Pontoon / 21 and Cast to TV
 - Choose Pontoon in the game picker or multiplayer game selector. Host a room with 2–6 players; the host may also be a non-playing spectator. Friends join using the existing links. The card game is multiplayer-only in this release.
@@ -43,7 +61,7 @@ Three original board games plus Pontoon / 21, with local Wi-Fi and remote online
 - All original offline saves, package identity, signing, and GitHub release update setup remain unchanged.
 
 ## Multiplayer features
-- All four games have network rooms. Snakes and Pontoon support 2–6 players; draughts and Four in a Row require 2. TV spectators do not take a player slot.
+- All ten games have network rooms. Snakes, Pontoon, Poker, Bowling and Yacht Dice support 2–6 players; Ludo, Dominoes and Rummy support 2–4; draughts and Four in a Row require 2. TV spectators do not take a player slot.
 - Room codes, invitation links, player names, synchronized board, turn and result; host starts the match and validates requests. Random snakes/ladders, all six themed counters, exact/bounce/reach rules and movement animation. Network draughts validates mandatory captures, multiple jumps, crowns and draws.
 - Large TV display, view-only spectator links, fullscreen. Phones remain the controllers.
 - All the previous offline modes and their saved games remain in the existing Android app.
@@ -78,9 +96,9 @@ Pages generally requires a public repository on GitHub Free. The app's updater a
 Optional convenience: edit `docs/firebase-config.js` with your web API key and database URL so TV users can open the short Pages URL, select Online → Join a room → TV / spectator, and type only the eight-character room code, without entering those long Firebase values. To prefill the configuration in Android builds too, edit the identical file in `app/src/main/assets/game/`. Never put account passwords, refresh tokens, keys for server/service accounts or keystores in those files.
 
 ## Updating without losing saved games
-Retained Android application ID: **com.mcewen.serpentsummit**. New versionCode: **7**. New versionName: **1.5.0**.
+Retained Android application ID: **com.mcewen.serpentsummit**. New versionCode: **9**. New versionName: **1.7.0**.
 The existing repository-specific cached debug signing key and optional release signing secrets are maintained. Your APK must be signed with the same certificate as the installed APK. GitHub cache may expire; for guaranteed future updates, keep a private backup of the exact original signing keystore. Do not switch signing keys for an existing installation. If you used a release key, retain its existing GitHub Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_SIGNING_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Never commit private signing material.
 Builds automatically upload their APK to a matching versioned GitHub Release, allowing installed versions to discover updates (public repo required). Increment versionCode and versionName in app/build.gradle for future releases. Release asset is downloaded through the browser; Android, rather than this app, controls the installation and certificate verification.
 
 ## Development checks
-Run `node tests/network-rules.test.js` for shared rule regression tests. Android uses JDK 17, Gradle 8.10.2, AGP 8.7.3, compile/target SDK 35, min SDK 26, and the SDK setup action from V1.1. Run `node tests/pontoon.test.js`, `node tests/four-engine.test.js`, `node tests/camera.test.js`, and `node tests/invite-flow.test.js` as well. The game engines, camera logic and simulated LAN and Firebase REST/live-notification invitation, chat, Pontoon card privacy, betting and turn exchanges have passed locally; the actual Android APK build, Android share sheet, Firebase deployment, appearance/gestures and device/TV networking must still be verified on real devices.
+Run `node tests/network-rules.test.js` for shared rule regression tests. Android uses JDK 17, Gradle 8.10.2, AGP 8.7.3, compile/target SDK 35, min SDK 26, and the SDK setup action from V1.1. Run `node tests/arcade-engines.test.js`, `node tests/ludo-domino.test.js`, `node tests/solo.test.js`, `node tests/pontoon.test.js`, `node tests/four-engine.test.js`, `node tests/camera.test.js`, and `node tests/invite-flow.test.js` as well. The game engines, camera logic and simulated LAN and Firebase REST/live-notification invitation, chat, Pontoon card privacy, betting and turn exchanges have passed locally; the actual Android APK build, Android share sheet, Firebase deployment, appearance/gestures and device/TV networking must still be verified on real devices.

@@ -8,7 +8,7 @@
         ".write": "auth != null && $code.matches(/^[A-Z0-9]{8}$/) && ((!data.exists() && newData.child('host').val() === auth.uid && newData.child('createdAt').val() <= now && newData.child('createdAt').val() >= now - 30000 && newData.child('state/status').val() === 'lobby' && newData.child('state/rev').val() === 0) || (data.exists() && data.child('host').val() === auth.uid && (!newData.exists() || (newData.child('host').val() === auth.uid && newData.child('createdAt').val() === data.child('createdAt').val()))))",
         ".validate": "newData.hasChildren(['host','createdAt','state','members']) && newData.child('host').isString() && newData.child('createdAt').isNumber() && newData.child('members').hasChild(newData.child('host').val())",
         "state": {
-          ".validate": "newData.hasChildren(['kind','theme','rule','layout','status','rev','active','log']) && (newData.child('kind').val() === 'snakes' || newData.child('kind').val() === 'checkers' || newData.child('kind').val() === 'four' || newData.child('kind').val() === 'pontoon') && (newData.child('status').val() === 'lobby' || newData.child('status').val() === 'playing' || newData.child('status').val() === 'finished' || newData.child('status').val() === 'closed') && newData.child('rev').isNumber() && newData.child('rev').val() >= 0"
+          ".validate": "newData.hasChildren(['kind','theme','rule','layout','status','rev','active','log']) && (newData.child('kind').val() === 'snakes' || newData.child('kind').val() === 'checkers' || newData.child('kind').val() === 'four' || newData.child('kind').val() === 'pontoon' || newData.child('kind').val() === 'ludo' || newData.child('kind').val() === 'dominoes' || newData.child('kind').val() === 'poker' || newData.child('kind').val() === 'rummy' || newData.child('kind').val() === 'yacht' || newData.child('kind').val() === 'bowling') && (newData.child('status').val() === 'lobby' || newData.child('status').val() === 'playing' || newData.child('status').val() === 'finished' || newData.child('status').val() === 'closed') && newData.child('rev').isNumber() && newData.child('rev').val() >= 0"
         },
         "members": {
           "$uid": {
@@ -31,7 +31,7 @@
         "requests": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('createdAt').val() > now - 86400000 && data.parent().parent().child('members').child($uid).child('role').val() === 'player' && data.parent().parent().child('state/status').val() === 'playing' && newData.child('rev').val() === data.parent().parent().child('state/rev').val()",
-            ".validate": "newData.hasChildren(['type','rev']) && (newData.child('type').val() === 'roll' || newData.child('type').val() === 'hit' || newData.child('type').val() === 'stand' || (newData.child('type').val() === 'bet' && newData.child('amount').isNumber() && newData.child('amount').val() >= 1 && newData.child('amount').val() <= 100000) || (newData.child('type').val() === 'drop' && newData.child('col').isNumber() && newData.child('col').val() >= 0 && newData.child('col').val() < 7) || (newData.child('type').val() === 'move' && newData.hasChildren(['from','to']) && newData.child('from').isNumber() && newData.child('from').val() >= 0 && newData.child('from').val() < 64 && newData.child('to').isNumber() && newData.child('to').val() >= 0 && newData.child('to').val() < 64)) && newData.child('rev').isNumber()",
+            ".validate": "newData.hasChildren(['type','rev']) && (newData.child('type').val() === 'roll' || newData.child('type').val() === 'pcheck' || newData.child('type').val() === 'pbet' || newData.child('type').val() === 'pcall' || newData.child('type').val() === 'pfold' || ((newData.child('type').val() === 'pdraw' || newData.child('type').val() === 'yroll') && newData.child('mask').isNumber() && newData.child('mask').val() >= 0 && newData.child('mask').val() <= 31) || (newData.child('type').val() === 'rdraw' && (newData.child('source').val() === 'stock' || newData.child('source').val() === 'discard')) || (newData.child('type').val() === 'rdiscard' && newData.child('card').isNumber() && newData.child('card').val() >= 0 && newData.child('card').val() <= 51) || (newData.child('type').val() === 'yscore' && newData.child('category').isNumber() && newData.child('category').val() >= 0 && newData.child('category').val() <= 12) || (newData.child('type').val() === 'bowl' && newData.child('aim').isNumber() && newData.child('aim').val() >= -100 && newData.child('aim').val() <= 100 && newData.child('power').isNumber() && newData.child('power').val() >= 0 && newData.child('power').val() <= 100) ||  newData.child('type').val() === 'hit' || newData.child('type').val() === 'stand' || newData.child('type').val() === 'drawtile' || newData.child('type').val() === 'dpass' || (newData.child('type').val() === 'lmove' && newData.child('piece').isNumber() && newData.child('piece').val() >= 0 && newData.child('piece').val() < 4) || (newData.child('type').val() === 'dplay' && newData.child('tile').isNumber() && newData.child('tile').val() >= 0 && newData.child('tile').val() < 28 && (newData.child('side').val() === 'left' || newData.child('side').val() === 'right')) || (newData.child('type').val() === 'bet' && newData.child('amount').isNumber() && newData.child('amount').val() >= 1 && newData.child('amount').val() <= 100000) || (newData.child('type').val() === 'drop' && newData.child('col').isNumber() && newData.child('col').val() >= 0 && newData.child('col').val() < 7) || (newData.child('type').val() === 'move' && newData.hasChildren(['from','to']) && newData.child('from').isNumber() && newData.child('from').val() >= 0 && newData.child('from').val() < 64 && newData.child('to').isNumber() && newData.child('to').val() >= 0 && newData.child('to').val() < 64)) && newData.child('rev').isNumber()",
             "type": {
               ".validate": "newData.isString()"
             },
@@ -52,6 +52,33 @@
             },
             "amount": {
               ".validate": "newData.isNumber()"
+            },
+            "piece": {
+              ".validate": "newData.isNumber()"
+            },
+            "tile": {
+              ".validate": "newData.isNumber()"
+            },
+            "side": {
+              ".validate": "newData.val() === 'left' || newData.val() === 'right'"
+            },
+            "mask": {
+              ".validate": "newData.isNumber()"
+            },
+            "card": {
+              ".validate": "newData.isNumber()"
+            },
+            "category": {
+              ".validate": "newData.isNumber()"
+            },
+            "aim": {
+              ".validate": "newData.isNumber()"
+            },
+            "power": {
+              ".validate": "newData.isNumber()"
+            },
+            "source": {
+              ".validate": "newData.val() === 'stock' || newData.val() === 'discard'"
             }
           }
         },

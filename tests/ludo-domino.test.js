@@ -1,0 +1,12 @@
+const assert=require('assert'),L=require('../app/src/main/assets/game/ludo-engine.js'),D=require('../app/src/main/assets/game/domino-engine.js');
+function members(n){return Object.fromEntries(Array.from({length:n},(_,i)=>['p'+i,{name:'Player '+i,role:'player',joinedAt:i}]))}
+const lobby=kind=>({kind,theme:'classic',rule:'exact',layout:'classic',status:'lobby',rev:0,players:[],active:0,log:'Ready'});
+assert.equal(new Set(L.path.map(c=>c.join(','))).size,52);assert.equal(L.coordinate(0,56).join(','),'7,6');assert.equal(L.coordinate(2,56).join(','),'7,8');
+let s=L.start(lobby('ludo'),members(2));assert.equal(s.players[1].seat,2);let uid=s.players[s.active].uid;
+assert.equal(L.apply(s,uid,{type:'lmove',piece:0,rev:s.rev}),null);s=L.apply(s,uid,{type:'roll',rev:s.rev},()=>.99);assert.deepEqual(L.legal(s),[0,1,2,3]);s=L.apply(s,uid,{type:'lmove',rev:s.rev,piece:0});assert.equal(s.players[0].pieces[0],0);assert.equal(s.active,0);
+s.players[0].pieces=[55,56,56,56];s.phase='move';s.dice=2;assert(!L.legal(s).length);s.dice=1;s=L.apply(s,uid,{type:'lmove',rev:s.rev,piece:0});assert.equal(s.winner,uid);
+for(let run=0;run<80;run++){s=L.start(lobby('ludo'),members(2+run%3));let turns=0;while(s.status==='playing'){const req=L.ai(s);s=L.apply(s,s.players[s.active].uid,{...req,rev:s.rev});assert(s);assert(++turns<9000)}assert(s.players.find(p=>p.uid===s.winner).pieces.every(p=>p===56))}
+assert.equal(D.tiles.length,28);
+for(let run=0;run<200;run++){let pair=D.start(lobby('dominoes'),members(2+run%3));let turns=0;while(pair.state.status==='playing'){const {state,secret}=pair,player=state.players[state.active];assert(!state.players.some(p=>p.tiles));const req=D.ai(state,secret.hands[player.uid]);pair=D.apply(state,secret,player.uid,{...req,rev:state.rev});assert(pair);assert(++turns<200)}
+const {state,secret}=pair,chain=state.chain||[];for(let i=1;i<chain.length;i++)assert.equal(chain[i-1][1],chain[i][0]);assert(state.players.every(p=>Array.isArray(p.tiles)));const used=chain.map(v=>D.tiles.findIndex(x=>x[0]===Math.min(...v)&&x[1]===Math.max(...v)));const all=[...used,...secret.deck,...Object.values(secret.hands).flat()];assert.equal(all.length,28);assert.equal(new Set(all).size,28);assert(state.winner);}
+console.log('PASS: 80 full Ludo games, exact home entry, six bonus, 2–4 seats; 200 Dominoes games, legal chain, unique tiles, draw/pass, blocked scoring and private tile separation.');

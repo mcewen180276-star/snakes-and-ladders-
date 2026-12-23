@@ -94,14 +94,14 @@ public class MainActivity extends Activity {
         try {
             if(lanServer==null) lanServer=new LanServer(getAssets());
             webView.getSettings().setBlockNetworkLoads(false);
-            webView.loadUrl(lanServer.origin()+"/multiplayer.html#game="+("checkers".equals(kind)?"checkers":"four".equals(kind)?"four":"pontoon".equals(kind)?"pontoon":"snakes"));
+            webView.loadUrl(lanServer.origin()+"/multiplayer.html#game="+("checkers".equals(kind)?"checkers":"four".equals(kind)?"four":"pontoon".equals(kind)?"pontoon":"ludo".equals(kind)?"ludo":"dominoes".equals(kind)?"dominoes":"poker".equals(kind)?"poker":"bowling".equals(kind)?"bowling":"yacht".equals(kind)?"yacht":"rummy".equals(kind)?"rummy":"snakes"));
         }catch(Exception e){Toast.makeText(this,"Couldn't start multiplayer: "+e.getMessage(),Toast.LENGTH_LONG).show();}
     }
     private void openOffline(){openOffline("snakes");}
     private void openOffline(String kind){
         closeTv();getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         webView.getSettings().setBlockNetworkLoads(true);
-        String page="four".equals(kind)?"four.html":"checkers".equals(kind)?"checkers.html":"pontoon".equals(kind)?"pontoon.html":"index.html";
+        String page="four".equals(kind)?"four.html":"checkers".equals(kind)?"checkers.html":"pontoon".equals(kind)?"pontoon.html":"ludo".equals(kind)?"ludo.html":"dominoes".equals(kind)?"dominoes.html":"poker".equals(kind)?"poker.html":"bowling".equals(kind)?"bowling.html":"yacht".equals(kind)?"yacht.html":"rummy".equals(kind)?"rummy.html":"index.html";
         webView.loadUrl("file:///android_asset/game/"+page);
     }
     private void external(String url){
@@ -207,6 +207,8 @@ public class MainActivity extends Activity {
                 if(clipboard!=null){clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Serpent Summit invite",url));Toast.makeText(MainActivity.this,"Game link copied",Toast.LENGTH_SHORT).show();}
             });
         }
+        @JavascriptInterface public String loadSolo(String kind){if(kind==null||!kind.matches("pontoon|ludo|dominoes|poker|bowling|yacht|rummy"))return "";return getSharedPreferences("solo_"+kind,MODE_PRIVATE).getString("save","");}
+        @JavascriptInterface public void saveSolo(String kind,String json){if(kind!=null&&kind.matches("pontoon|ludo|dominoes|poker|bowling|yacht|rummy")&&json!=null&&json.length()<120000)getSharedPreferences("solo_"+kind,MODE_PRIVATE).edit().putString("save",json).apply();}
         @JavascriptInterface public String loadFour(){return getSharedPreferences("four_state",MODE_PRIVATE).getString("save","");}
         @JavascriptInterface public void saveFour(String json){if(json!=null&&json.length()<100000)getSharedPreferences("four_state",MODE_PRIVATE).edit().putString("save",json).apply();}
         @JavascriptInterface public void openOffline(){runOnUiThread(()->MainActivity.this.openOffline());}

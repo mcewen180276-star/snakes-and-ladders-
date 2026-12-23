@@ -85,7 +85,7 @@ final class LanServer implements Closeable {
             String key=token();id=token();JSONObject m=member(body);
             JSONObject state=r.data.getJSONObject("state");
             int playerCount=0;for(Iterator<String> keys=members.keys();keys.hasNext();){JSONObject member=members.optJSONObject(keys.next());if(member!=null&&"player".equals(member.optString("role")))playerCount++;}
-            int maxPlayers=("snakes".equals(state.optString("kind"))||"pontoon".equals(state.optString("kind")))?6:2;
+            String kind=state.optString("kind");int maxPlayers=kind.matches("snakes|pontoon|poker|bowling|yacht")?6:kind.matches("ludo|dominoes|rummy")?4:2;
             if(!"lobby".equals(state.optString("status"))||playerCount>=maxPlayers)m.put("role","tv");
             members.put(id,m);r.tokens.put(key,id);return new JSONObject().put("uid",id).put("token",key);
         }
@@ -109,7 +109,7 @@ final class LanServer implements Closeable {
             if(m==null||!m.optString("role").equals("player"))throw new HttpError(403,"Spectators cannot play.");
             JSONObject req=body.getJSONObject("request");
             if(req.optInt("rev",-1)!=state.optInt("rev")||!state.optString("status").equals("playing")||req.toString().length()>200)throw new HttpError(409,"Turn changed. Try again.");
-            if(!req.optString("type").matches("roll|move|drop|bet|hit|stand"))throw new HttpError(400,"Invalid move.");
+            if(!req.optString("type").matches("roll|move|drop|bet|hit|stand|lmove|dplay|drawtile|dpass|pdraw|pcheck|pbet|pcall|pfold|rdraw|rdiscard|yroll|yscore|bowl"))throw new HttpError(400,"Invalid move.");
             r.data.getJSONObject("requests").put(id,req);
         }else if(op.equals("/api/chat")){
             JSONObject member=r.data.getJSONObject("members").optJSONObject(id);
@@ -131,7 +131,7 @@ final class LanServer implements Closeable {
          }else if(op.equals("/api/pontoon")){
             if(!host)throw new HttpError(403,"Host only.");
             JSONObject next=body.getJSONObject("state"),priv=body.getJSONObject("private");
-            if(!"pontoon".equals(next.optString("kind"))||!"pontoon".equals(r.data.getJSONObject("state").optString("kind"))||next.optInt("rev",-1)!=r.data.getJSONObject("state").optInt("rev")+1||priv.getJSONObject("admin").optInt("rev",-1)!=next.optInt("rev")||priv.optJSONObject("views")==null)throw new HttpError(409,"State changed.");
+            if(!next.optString("kind").matches("pontoon|dominoes|poker|rummy")||!next.optString("kind").equals(r.data.getJSONObject("state").optString("kind"))||next.optInt("rev",-1)!=r.data.getJSONObject("state").optInt("rev")+1||priv.getJSONObject("admin").optInt("rev",-1)!=next.optInt("rev")||priv.optJSONObject("views")==null)throw new HttpError(409,"State changed.");
             r.secret=priv;r.data.put("state",next);r.data.put("requests",new JSONObject());
         }else if(op.equals("/api/state")){
             if(!host)throw new HttpError(403,"Only the host can update the board.");
