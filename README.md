@@ -1,11 +1,22 @@
-# Serpent Summit — Android V1.7.0
-Ten games with offline computer opponents, Wi-Fi rooms and online multiplayer.
+# Serpent Summit — Android V1.8.0
+Twelve games with offline computer opponents, Wi-Fi rooms and online multiplayer.
 
-## Install V1.7.0
+## Install V1.8.0
 1. Extract this complete source ZIP into your existing GitHub repository, **mcewen180276-star/snakes-and-ladders-**. Upload/replace files at the repository root. Keep the hidden `.github` folder, `app`, `docs`, Gradle files and `firebase.rules.json`.
 2. Open **Actions → Build Android APK → Run workflow** (a push to main/master also starts a build).
-3. When the run is green, download the Serpent-Summit-V1.7.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
+3. When the run is green, download the Serpent-Summit-V1.8.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
 4. The workflow also attempts to publish a GitHub Release. If this step fails, the APK artifact is still available. Give GitHub Actions repository Contents read/write (Settings → Actions → General → Workflow permissions) if necessary.
+
+## V1.8.0 — Party games and board improvements
+- **No-limit five-card poker:** virtual chips only. Check, open, call, raise, fold or go all-in. Set a minimum opening bet; there is no fixed maximum wager other than a player's stack. The raise field is the total contribution for the current betting round, not an additional amount. A full raise reopens action and a short all-in does not. Main and side pots resolve independently, with unmatched excess refunded. Pontoon retains its configurable limits.
+- **Snap (2–6):** flip one card in turn; any player can claim two consecutive matching ranks during a 4.5-second window. Winner collects the pile; largest hand wins after 200 flips if no earlier winner. Online/LAN host arbitrates requests; network lag and clocks may affect close contests. Offline bots react with a delay.
+- **Summit Quiz (2–6):** 32-square serpentine board. Roll a die; answer the landing topic correctly to move, or stay put on an incorrect answer. First to square 32 wins. Choose one of six decades: 1960s, 1970s, 1980s, 1990s, 2000s, 2010s (100 questions each, primarily film/music). Other question counts: Science 116, Environment 104, Geography 124, TV & Film 100, Christmas 102, Music 106, Britain/UK 100. Total 1,352 multiple-choice questions, including forward/reverse fact-pair questions. Questions are locally bundled; factual content has not undergone a complete independent fact-check. Questions do not repeat until their topic pack is exhausted during a match.
+- Add up to 80 custom questions across up to 12 extra topics: enter one line per question as `Topic | Question | Correct answer | Wrong 1 | Wrong 2 | Wrong 3`. Extra topic names cannot duplicate built-in topics; answers must be distinct. Custom questions and current answer index are held by the trusted host, not sent in public room state before answering.
+- **Ludo:** stronger colour contrast, raised counters, detailed home-yard squares, coloured summit and safe stars, four board themes, tilt/rotate controls.
+- **Dominoes:** a full-width serpentine chain, larger ivory tiles and black pips, drag-and-drop legal rack tiles to highlighted ends; tap to select/play remains available. TV shows public chain only.
+- **Card backs:** classic emerald, ruby, royal blue, winter, cosmic or jungle. Choose in game/room settings for Pontoon, Poker, Rummy and Snap. Existing private cards remain private.
+- Offline, Wi-Fi and online rooms, links, public TV, chat and update workflow retained. Publish the new **V1.8 Firebase rules** before playing new games or raising online. Upload the complete ZIP including docs/ for the browser/TV version. No new paid backend. The package ID and signing workflow are unchanged, version code 10.
+- Automated engine and mock UI/transport tests included; actual Android build, physical touch dragging, live Firebase deployment and TV casting still require device testing.
 
 ## V1.7.0 — Four more games
 All ten games are available in the game picker. The four new titles support offline vs computer (saved progress), local Wi-Fi, remote online, room chat and the existing public-only TV mode.
