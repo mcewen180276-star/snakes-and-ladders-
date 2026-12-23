@@ -10,3 +10,9 @@ for(let i=0;i<4;i++){s=pair.state;const a=ca.request(s,'a',100+i),b=cb.request(s
 assert.deepStrictEqual(ca.predicted(),predictedA);assert.deepStrictEqual(cb.predicted(),predictedB);assert(!('board' in pair.state));assert(pair.state.players.every(p=>!p.board));assert(!T.payload(pair.secret).spectator.boards.a.rng);
 for(let seed=1;seed<=5;seed++){let p=T.start({rev:0,raceTarget:3,kind:'treasure'},members,seed),n=0;while(p.state.status==='playing'&&n++<500){let v=p.secret.boards.a,m=T.ai(v);p=T.applyBatch(p.state,p.secret,{a:req(p.state,'a',v,m,n)},members);assert(p)}assert.equal(p.state.winner,'a');assert.equal(p.state.players[0].remaining,0);assert.equal(p.state.players[1].seq,0)}
 console.log('PASS: 50 seeded boards, gravity/treasure invariants, legal swaps, deterministic queued moves, simultaneous batch, stale replay, private/spectator payloads, completed races');
+const blank=()=>Array(64).fill(0);
+let b=blank();[0,1,2,3].forEach(i=>b[i]=1);b[4]=2;b[5]=7;let pat=T.patterns(b,true);assert(pat.effects.includes('Line blast'));assert(pat.clear.includes(4));assert(!pat.clear.includes(5));
+b=blank();[0,1,2,3,4,55].forEach(i=>b[i]=2);pat=T.patterns(b,true);assert(pat.effects.includes('Colour burst'));assert(pat.clear.includes(55));
+b=blank();[18,19,26,27].forEach(i=>b[i]=3);b[9]=1;pat=T.patterns(b,true);assert(pat.effects.includes('Square burst'));assert(pat.clear.includes(9));
+b=blank();[18,19,20,26,27,28,34,35,36].forEach(i=>b[i]=4);b[9]=3;pat=T.patterns(b,true);assert(pat.effects.includes('Mega 3×3'));assert(pat.clear.includes(9));
+console.log('PASS: 4-line, 5-colour, 2×2 and 3×3 combo bonuses, treasures protected from explosions');

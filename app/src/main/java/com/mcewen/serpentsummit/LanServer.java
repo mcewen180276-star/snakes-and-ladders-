@@ -86,7 +86,7 @@ final class LanServer implements Closeable {
             String key=token();id=token();JSONObject m=member(body);
             JSONObject state=r.data.getJSONObject("state");
             int playerCount=0;for(Iterator<String> keys=members.keys();keys.hasNext();){JSONObject member=members.optJSONObject(keys.next());if(member!=null&&"player".equals(member.optString("role")))playerCount++;}
-            String kind=state.optString("kind");int maxPlayers=kind.matches("snakes|pontoon|poker|yacht|snap|quiz")?6:kind.matches("ludo|dominoes|rummy")?4:2;
+            String kind=state.optString("kind");int maxPlayers=kind.matches("snakes|pontoon|poker|yacht|snap|quiz|survey")?6:kind.matches("ludo|dominoes|rummy")?4:2;
             if(!"lobby".equals(state.optString("status"))||playerCount>=maxPlayers)m.put("role","tv");
             members.put(id,m);r.tokens.put(key,id);return new JSONObject().put("uid",id).put("token",key);
         }
@@ -118,7 +118,8 @@ final class LanServer implements Closeable {
             boolean race="treasure".equals(state.optString("kind")),swap="rswap".equals(req.optString("type"));
             if(race!=swap)throw new HttpError(400,"Invalid move.");
             if(req.optInt("rev",-1)!=(race?state.optInt("raceRound",-2):state.optInt("rev"))||!state.optString("status").equals("playing")||req.toString().length()>200)throw new HttpError(409,"Turn changed. Try again.");
-            if(!req.optString("type").matches("roll|move|drop|bet|hit|stand|lmove|dplay|drawtile|dpass|pdraw|pcheck|pbet|pcall|pfold|rdraw|rdiscard|yroll|yscore|flip|praise|sflip|snap|qroll|qanswer|rswap"))throw new HttpError(400,"Invalid move.");
+            if(!req.optString("type").matches("roll|move|drop|bet|hit|stand|lmove|dplay|drawtile|dpass|pdraw|pcheck|pbet|pcall|pfold|rdraw|rdiscard|yroll|yscore|flip|praise|sflip|snap|qroll|qanswer|rswap|svguess|svnext"))throw new HttpError(400,"Invalid move.");
+            if("svguess".equals(req.optString("type"))&&(!"survey".equals(state.optString("kind"))||req.optString("guess").trim().isEmpty()||req.optString("guess").length()>70))throw new HttpError(400,"Invalid guess.");
             if(race){
                 JSONArray players=state.getJSONArray("players");boolean valid=false;
                 for(int i=0;i<players.length();i++){JSONObject player=players.getJSONObject(i);if(id.equals(player.optString("uid"))&&req.optInt("seq",-1)==player.optInt("seq",-2)){valid=true;break;}}
@@ -148,7 +149,7 @@ final class LanServer implements Closeable {
          }else if(op.equals("/api/pontoon")){
             if(!host)throw new HttpError(403,"Host only.");
             JSONObject next=body.getJSONObject("state"),priv=body.getJSONObject("private");
-            if(!next.optString("kind").matches("pontoon|dominoes|poker|rummy|snap|quiz|treasure")||!next.optString("kind").equals(r.data.getJSONObject("state").optString("kind"))||next.optInt("rev",-1)!=r.data.getJSONObject("state").optInt("rev")+1||priv.getJSONObject("admin").optInt("rev",-1)!=next.optInt("rev")||priv.optJSONObject("views")==null)throw new HttpError(409,"State changed.");
+            if(!next.optString("kind").matches("pontoon|dominoes|poker|rummy|snap|quiz|treasure|survey")||!next.optString("kind").equals(r.data.getJSONObject("state").optString("kind"))||next.optInt("rev",-1)!=r.data.getJSONObject("state").optInt("rev")+1||priv.getJSONObject("admin").optInt("rev",-1)!=next.optInt("rev")||priv.optJSONObject("views")==null)throw new HttpError(409,"State changed.");
             JSONObject keep=new JSONObject();
             if("treasure".equals(next.optString("kind"))&&"playing".equals(next.optString("status"))){
                 JSONArray players=next.getJSONArray("players");JSONObject requests=r.data.getJSONObject("requests");

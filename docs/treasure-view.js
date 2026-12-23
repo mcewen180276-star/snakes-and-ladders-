@@ -1,30 +1,51 @@
 (function(root){'use strict';
 const T=root.TreasureEngine,E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==null&&text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
-const symbols=['','●','◆','⬢','✦','■','▲','✥'],names=['','Coral orb','Azure diamond','Jade hexagon','Violet star','Amber block','Frost triangle','Golden treasure'];
+const symbols=['','●','◆','⬢','★','■','▲','✥'],names=['','Red circle','Blue diamond','Green hexagon','Purple star','Orange square','Cyan triangle','Golden treasure'];
+const cache=new WeakMap();
 function B(label,fn,cls='outline-btn',disabled=false){const e=E('button',label,cls);e.type='button';e.onclick=fn;e.disabled=disabled;return e}
-function gem(v){const g=E('span',symbols[v]||'','rush-gem gem-'+v);return g}
-function board(s,view,player,interactive,move,stage,key){const wrap=E('section',null,'rush-player-board'),heading=E('div',null,'rush-board-heading');heading.append(E('strong',player.name),E('span',String(view.remaining)+' left','rush-remaining'));wrap.append(heading);
- const progress=E('div',null,'rush-progress'),fill=E('span');fill.style.width=(100*(s.raceTarget-view.remaining)/s.raceTarget)+'%';progress.append(fill);wrap.append(progress);
- const grid=E('div',null,'rush-grid'),last=stage.dataset['rush'+key],sig=view.round+':'+view.seq,animate=last!==sig&&view.seq>0;stage.dataset['rush'+key]=sig;
- const selectedKey='select'+key;if(last!==sig)stage.dataset[selectedKey]='';let chosen=stage.dataset[selectedKey]===''||stage.dataset[selectedKey]===undefined?-1:Number(stage.dataset[selectedKey]),cells=[],drag=null,skipClick=false;
- function choose(i){if(!interactive)return;if(skipClick){skipClick=false;return}if(chosen===i){chosen=-1;stage.dataset[selectedKey]='';cells.forEach(c=>c.classList.remove('chosen'));return}if(chosen>=0&&T.adjacent(chosen,i)){const a=chosen;chosen=-1;stage.dataset[selectedKey]='';cells.forEach(c=>c.classList.remove('chosen'));if(!move(a,i)){grid.classList.add('invalid');setTimeout(()=>grid.classList.remove('invalid'),260)}return}chosen=i;stage.dataset[selectedKey]=String(i);cells.forEach((c,j)=>c.classList.toggle('chosen',j===i))}
- view.board.forEach((v,i)=>{const c=E(interactive?'button':'div',null,'rush-cell'+(i===chosen?' chosen':'')+(animate&&view.last?.cleared?.includes(i)?' falling':''));if(interactive){c.type='button';c.onclick=()=>choose(i);c.onpointerdown=e=>{drag={i,x:e.clientX,y:e.clientY};try{c.setPointerCapture(e.pointerId)}catch(_){}};c.onpointercancel=()=>{drag=null};c.onpointerup=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.max(Math.abs(dx),Math.abs(dy))>12){const from=drag.i,to=Math.abs(dx)>Math.abs(dy)?from+(dx>0?(from%8<7?1:0):(from%8>0?-1:0)):from+(dy>0?(from<56?8:0):(from>=8?-8:0));skipClick=true;setTimeout(()=>{skipClick=false},250);chosen=-1;stage.dataset[selectedKey]='';cells.forEach(cell=>cell.classList.remove('chosen'));if(from!==to&&!move(from,to)){grid.classList.add('invalid');setTimeout(()=>grid.classList.remove('invalid'),260)}}drag=null}}
-  c.setAttribute('aria-label',(names[v]||'Empty')+' · row '+(1+(i>>3))+', column '+(1+i%8));c.append(gem(v));cells.push(c);grid.append(c)
- });
- wrap.append(grid);const exits=E('div',null,'rush-exits');for(let i=0;i<8;i++)exits.append(E('span','▼'));wrap.append(exits);
- const message=view.last?.dropped?'+'+view.last.dropped+' treasure'+(view.last.dropped===1?'':'s')+' delivered!':view.last?.reshuffled?'No moves — board reshuffled':view.last?.chains>1?view.last.chains+'× cascade!':interactive?'Swap neighbours to match 3 or more':'';
- if(message)wrap.append(E('div',message,'rush-chain'+(view.last?.dropped?' treasure-delivered':'')));return wrap}
-function standings(s,uid,own){const row=E('div',null,'rush-scorebar');for(const p of s.players){const remaining=p.uid===uid&&own?own.remaining:p.remaining;const panel=E('div',null,'rush-score'+(p.uid===uid?' mine':''));panel.append(E('span',p.name+(p.uid===uid?' · You':''),'rush-name'),E('strong',remaining+' / '+s.raceTarget,'rush-count'),E('span','treasures left','rush-label'));row.append(panel)}return row}
-function render(dst,s,opts={}){const {uid='',own=null,boards=null,can=false,move=()=>false,spectator=false,waiting=false,queued=0,blocked=false}=opts;const keep=own&&!spectator?[own.round,own.seq,own.remaining,s.status,can,queued].join(':'):'';
- if(keep&&dst.dataset.rushRender===keep){const old=dst.querySelector?.('.rush-scorebar');if(old?.replaceWith){old.replaceWith(standings(s,uid,own));return}}
- dst.dataset.rushRender=keep;dst.replaceChildren();const rootNode=E('div',null,'rush-stage'+(boards?' rush-tv':''));
- const title=E('div',null,'rush-title');title.append(E('span','TREASURE RUSH','eyebrow'),E('h2',s.status==='finished'?s.log:'Race to the vault'),E('p',s.status==='finished'?'Race complete':s.raceTarget+' treasures · simultaneous play','rush-subtitle'));rootNode.append(title,standings(s,uid,own));
- if(boards){const split=E('div',null,'rush-split');for(const p of s.players){const b=boards[p.uid];if(b)split.append(board(s,b,p,false,move,dst,p.uid===s.players[0].uid?'A':'B'))}rootNode.append(split)}
- else if(spectator){rootNode.append(E('p',blocked?'Use the separate TV invitation on the TV or a casting viewer. Your player device can keep its private board.':'Connecting to both live boards…','rush-wait'))}
- else if(own){const p=s.players.find(x=>x.uid===uid);if(p){rootNode.append(board(s,own,p,can&&s.status==='playing',move,dst,'Own'));const hint=E('div',null,'rush-foot');hint.append(E('span',waiting?'Synchronising…':queued?'Sending '+queued+' move'+(queued===1?'':'s')+'…':'Live','rush-sync'));if(can&&s.status==='playing')hint.append(B('Hint',()=>{const m=T.legal(own.board)[0];if(m){const g=rootNode.querySelector?.('.rush-grid');if(g){g.children[m.from]?.classList.add('hint');g.children[m.to]?.classList.add('hint');setTimeout(()=>{g.children[m.from]?.classList.remove('hint');g.children[m.to]?.classList.remove('hint')},1500)}}},'ghost-btn'));rootNode.append(hint)}}
- else rootNode.append(E('p','Synchronising your private board…','rush-wait'));
- if(s.status==='finished')rootNode.append(E('div',s.winner==='draw'?'PHOTO FINISH':s.winner===uid?'YOU WIN!':s.log,'rush-finish'));
- dst.append(rootNode)
+const label=(v,i)=>(names[v]||'Empty')+' · row '+(1+(i>>3))+', column '+(1+i%8);
+function createBoard(interactive){
+ const wrap=E('section',null,'rush-player-board'),heading=E('div',null,'rush-board-heading'),name=E('strong'),remaining=E('span',null,'rush-remaining'),progress=E('div',null,'rush-progress'),fill=E('span'),grid=E('div',null,'rush-grid'),exits=E('div',null,'rush-exits'),banner=E('div',null,'rush-chain');
+ heading.append(name,remaining);progress.append(fill);for(let i=0;i<8;i++)exits.append(E('span','▼'));wrap.append(heading,progress,grid,exits,banner);
+ const b={wrap,name,remaining,fill,grid,banner,interactive,cells:[],gems:[],seq:-1,round:-1,moves:null,enabled:false,chosen:-1,drag:null,skipUntil:0,values:[],anims:[]};
+ function select(i){b.chosen=i;b.cells.forEach((c,j)=>c.classList.toggle('chosen',i===j))}
+ function swap(a,i){select(-1);if(a===i)return;if(!b.moves(a,i)){grid.classList.remove('invalid');grid.classList.add('invalid');setTimeout(()=>grid.classList.remove('invalid'),240)}}
+ for(let i=0;i<64;i++){const c=E(interactive?'button':'div',null,'rush-cell'),g=E('span',null,'rush-gem');if(interactive){c.type='button';c.onclick=()=>{if(!b.enabled||Date.now()<b.skipUntil)return;if(b.chosen===i)select(-1);else if(b.chosen>=0&&T.adjacent(b.chosen,i))swap(b.chosen,i);else select(i)};
+ c.onpointerdown=e=>{if(!b.enabled)return;b.drag={i,x:e.clientX,y:e.clientY};try{c.setPointerCapture(e.pointerId)}catch(_){}};
+ c.onpointercancel=()=>{b.drag=null};c.onpointerup=e=>{if(!b.drag||!b.enabled)return;const d=b.drag;b.drag=null;let dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.max(Math.abs(dx),Math.abs(dy))<10)return;const to=Math.abs(dx)>Math.abs(dy)?d.i+(dx>0?(d.i%8<7?1:0):(d.i%8>0?-1:0)):d.i+(dy>0?(d.i<56?8:0):(d.i>=8?-8:0));b.skipUntil=Date.now()+220;swap(d.i,to)}}
+ c.append(g);b.cells.push(c);b.gems.push(g);grid.append(c)}
+ return b
+}
+function updateBoard(b,s,v,p,can,move){
+ b.name.textContent=p.name;b.remaining.textContent=v.remaining+' left';b.fill.style.width=(100*(s.raceTarget-v.remaining)/s.raceTarget)+'%';b.enabled=can;b.moves=move;
+ const changed=b.round!==v.round||b.seq!==v.seq||b.values.some((x,i)=>x!==v.board[i]),animate=b.round===v.round&&v.seq===b.seq+1&&!v.last?.reshuffled; 
+ if(b.interactive)for(const c of b.cells)c.disabled=!can;
+ if(changed){b.chosen=-1;const stride=b.cells[0].getBoundingClientRect?b.cells[0].getBoundingClientRect().width+3:40;const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ for(let i=0;i<64;i++){const val=v.board[i],g=b.gems[i],c=b.cells[i],origin=v.last?.origins?.[i];b.anims[i]?.cancel?.();b.cells[i].classList.remove('chosen','hint','burst');if(val!==b.values[i]||b.round!==v.round){g.className='rush-gem gem-'+val;g.textContent=symbols[val]||'';c.setAttribute('aria-label',label(val,i))}
+  if(animate&&!reduced&&typeof g.animate==='function'&&Number.isInteger(origin)&&origin!==i){const dx=origin>=0?(origin%8-i%8)*stride:0,dy=origin>=0?((origin>>3)-(i>>3))*stride:-Math.min(3,1+(i>>3))*stride;b.anims[i]=g.animate([{transform:'translate('+dx+'px,'+dy+'px)',opacity:origin<0?.1:1},{transform:'translate(0,0)',opacity:1}],{duration:origin<0?240:210,easing:'cubic-bezier(.15,.78,.25,1)'})}
+  if(animate&&v.last?.cleared?.includes(i)){c.classList.add('burst');setTimeout(()=>c.classList.remove('burst'),240)}
+ }
+ b.round=v.round;b.seq=v.seq;b.values=v.board.slice()
+ }
+ const effects=Array.isArray(v.last?.bonuses)?v.last.bonuses:[],dropped=v.last?.dropped||0,bits=[];
+ if(effects.length)bits.push(effects.join(' · '));if(v.last?.chains>1)bits.push(v.last.chains+'× cascade');if(dropped)bits.push('+'+dropped+' treasure'+(dropped===1?'':'s'));if(v.last?.reshuffled)bits.push('Board reshuffled');
+ b.banner.textContent=bits.join('  |  ')||(b.interactive?'Swipe or tap two adjacent gems':'');b.banner.className='rush-chain'+(effects.length||dropped?' treasure-delivered':'');
+}
+function create(dst,mode,s,uid){
+ dst.replaceChildren();const r=E('div',null,'rush-stage'+(mode==='tv'?' rush-tv':'')),title=E('div',null,'rush-title'),h=E('h2'),sub=E('p',null,'rush-subtitle'),scores=E('div',null,'rush-scorebar');
+ title.append(h,sub);r.append(title,scores);const panels=[];for(const p of s.players){const panel=E('div',null,'rush-score'+(p.uid===uid?' mine':'')),n=E('span',null,'rush-name'),count=E('strong',null,'rush-count');panel.append(n,count,E('span','treasures left','rush-label'));scores.append(panel);panels.push({n,count})}
+ const zone=E('div',null,mode==='tv'?'rush-split':'rush-board-zone'),boards=[];if(mode==='tv'||mode==='own'){for(let i=0;i<(mode==='tv'?2:1);i++){let b=createBoard(mode==='own');boards.push(b);zone.append(b.wrap)}}const wait=E('p',null,'rush-wait');zone.append(wait);r.append(zone);
+ const foot=E('div',null,'rush-foot'),sync=E('span',null,'rush-sync'),hint=B('Hint',()=>{},'ghost-btn');foot.append(sync,hint);if(mode==='own')r.append(foot);const finish=E('div',null,'rush-finish');r.append(finish);dst.append(r);
+ const obj={mode,identity:s.players.map(p=>p.uid).join('|'),round:s.raceRound,r,h,sub,panels,boards,wait,foot,sync,hint,finish};cache.set(dst,obj);return obj
+}
+function render(dst,s,opts={}){const {uid='',own=null,boards=null,can=false,move=()=>false,spectator=false,waiting=false,queued=0,blocked=false}=opts,mode=boards?'tv':spectator?'wait':own?'own':'loading';
+ let r=cache.get(dst);if(!r||r.mode!==mode||r.identity!==s.players.map(p=>p.uid).join('|')||r.round!==s.raceRound)r=create(dst,mode,s,uid);
+ r.h.textContent=s.status==='finished'?s.log:'Treasure Rush';r.sub.textContent=s.status==='finished'?'Race complete':s.raceTarget+' treasures · simultaneous play';
+ s.players.forEach((p,i)=>{r.panels[i].n.textContent=p.name+(p.uid===uid?' · You':'');r.panels[i].count.textContent=(p.uid===uid&&own?own.remaining:p.remaining)+' / '+s.raceTarget});
+ r.wait.hidden=mode==='tv'||mode==='own';r.wait.textContent=blocked?'Open a separate TV invitation to see both boards.':spectator?'Connecting to both boards…':'Synchronising your private board…';
+ if(mode==='tv')s.players.forEach((p,i)=>{const b=r.boards[i],v=boards[p.uid];b.wrap.hidden=!v;if(v)updateBoard(b,s,v,p,false,move)});
+ else if(mode==='own'){const p=s.players.find(x=>x.uid===uid),b=r.boards[0];if(p){updateBoard(b,s,own,p,can&&s.status==='playing',move);r.sync.textContent=waiting?'Synchronising…':queued?'Sending '+queued+' move'+(queued===1?'':'s')+'…':'Live';r.hint.hidden=!can||s.status!=='playing';r.hint.onclick=()=>{const m=T.legal(own.board)[0];if(m){b.cells[m.from].classList.add('hint');b.cells[m.to].classList.add('hint');setTimeout(()=>{b.cells[m.from].classList.remove('hint');b.cells[m.to].classList.remove('hint')},1300)}}}}
+ r.finish.hidden=s.status!=='finished';r.finish.textContent=s.winner==='draw'?'PHOTO FINISH':s.winner===uid?'YOU WIN!':s.log;
 }
 root.TreasureView={render};
 })(typeof globalThis!=='undefined'?globalThis:this);

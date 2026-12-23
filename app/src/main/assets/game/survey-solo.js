@@ -1,0 +1,12 @@
+(function(){'use strict';
+const $=id=>document.getElementById(id),T=SurveyEngine,app=window.AndroidGame,key='summit-solo-survey';let pair=null,cfg=null,timer=0;
+function save(){if(!pair)return;const raw=JSON.stringify({kind:'survey',pair,cfg});try{if(app?.saveSolo)app.saveSolo('survey',raw);else localStorage.setItem(key,raw)}catch(_){}}
+window.saveGame=save;
+function render(){if(!pair)return;const s=pair.state,actor=s.players[s.active]?.uid,can=s.status==='playing'&&(cfg.mode==='local'||actor==='me');$('soloGame').hidden=false;$('soloAgain').hidden=s.status!=='finished';document.body.dataset.tableTheme=s.theme||'classic';SurveyView.render($('soloGame'),s,can,advance)}
+function advance(req){if(!pair||pair.state.status!=='playing')return;const s=pair.state,next=T.apply(s,pair.secret,s.players[s.active].uid,{...req,rev:s.rev});if(!next)return;pair=next;save();render();schedule()}
+function schedule(){clearTimeout(timer);if(cfg?.mode!=='computer'||pair.state.status!=='playing'||pair.state.players[pair.state.active].uid==='me')return;timer=setTimeout(()=>advance(T.ai(pair.state,pair.secret)),pair.state.phase==='reveal'?2200:1700)}
+function fresh(repeat=false){try{if(!repeat)cfg={name:$('soloName').value.trim().slice(0,22)||'Team 1',other:$('soloOther').value.trim().slice(0,22)||'Team 2',mode:$('soloMode').value,rounds:T.rounds($('soloSurveyRounds').value),theme:$('soloTheme').value||'classic'};clearTimeout(timer);pair=T.start({kind:'survey',rev:pair?.state?.rev||0,theme:cfg.theme,surveyRounds:cfg.rounds,rule:'exact',layout:'classic',status:'lobby'},{me:{name:cfg.name,role:'player',joinedAt:0},other:{name:cfg.mode==='computer'?'Computer':cfg.other,role:'player',joinedAt:1}});$('soloSetup').hidden=true;$('soloError').textContent='';save();render();schedule()}catch(e){$('soloError').textContent=e.message;$('soloSetup').hidden=false}}
+$('soloNew').onclick=()=>fresh();$('soloAgain').onclick=()=>fresh(true);$('soloSettings').onclick=()=>{$('soloSetup').hidden=!$('soloSetup').hidden};$('soloMode').onchange=()=>{$('soloOtherWrap').hidden=$('soloMode').value==='computer'};
+try{const data=JSON.parse(app?.loadSolo?app.loadSolo('survey'):localStorage.getItem(key));if(data?.kind==='survey'&&data.pair?.state?.players?.length===2){pair=data.pair;cfg=data.cfg;$('soloName').value=cfg.name;$('soloOther').value=cfg.other;$('soloMode').value=cfg.mode;$('soloMode').onchange();$('soloSurveyRounds').value=cfg.rounds;$('soloTheme').value=cfg.theme;$('soloSetup').hidden=true;render();schedule()}}catch(_){}
+window.addEventListener('pagehide',save);
+})();

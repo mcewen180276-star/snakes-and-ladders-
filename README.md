@@ -1,11 +1,18 @@
-# Serpent Summit — Android V2.0.0
+# Serpent Summit — Android V2.1.0
 Twelve games with offline computer opponents, Wi-Fi rooms and online multiplayer.
 
-## Install V2.0.0
+## Install V2.1.0
 1. Extract this complete source ZIP into your existing GitHub repository, **mcewen180276-star/snakes-and-ladders-**. Upload/replace files at the repository root. Keep the hidden `.github` folder, `app`, `docs`, Gradle files and `firebase.rules.json`.
 2. Open **Actions → Build Android APK → Run workflow** (a push to main/master also starts a build).
-3. When the run is green, download the Serpent-Summit-V2.0.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
+3. When the run is green, download the Serpent-Summit-V2.1.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
 4. The workflow also attempts to publish a GitHub Release. If this step fails, the APK artifact is still available. Give GitHub Actions repository Contents read/write (Settings → Actions → General → Workflow permissions) if necessary.
+
+## V2.1.0 — Smoother Treasure Rush and Survey Showdown
+- **Treasure Rush:** clearer silhouettes and stable high-contrast red circles, blue diamonds, green hexagons, purple stars, orange squares and cyan triangles plus gold treasures. All six arena themes remain. Persistent board cells avoid interrupting a swipe when the opponent moves. Fast local match checks and cached predictions avoid repeated cascade computation. Moving/refilled tiles use short falling/slide animations; reduced-motion settings are respected. On a TV both independent boards stay in place.
+- **Automatic bonuses:** four gems in a line clear that line; five or more remove all normal gems of that colour; a 2×2 square clears its surrounding 4×4 area; a T/L/cross match clears a 3×3 area; a solid 3×3 block triggers a 5×5 mega blast. Bonuses trigger during cascades and never destroy treasures. Edge blasts clip to the board. Gold pieces still must reach the bottom; there is no need to tap a separate power-up. Bonuses and chain counts are displayed below each board.
+- **Survey Showdown:** original family survey-answer game with 64 original prompts, six ranked suggested answers each, aliases and small typo tolerance. Values are authored game points, not real survey responses. Two teams alternate typed guesses; a correct unrevealed answer wins its rank points, repeats do not score, and three misses lock a team out. When all answers are found or both teams strike out the remainder is revealed. Choose 3/5/8 rounds with double points in the last round. Offline shared-device or computer opponent, 2–6-player LAN/Firebase rooms, TV scoreboard, chat, invitation links, and themes. Only revealed answers are in the room state; the trusted host runs the original question pack.
+- VersionCode 13, same application ID and signing workflow. On-device V2.0 Treasure Rush saves migrate automatically; close any existing V2.0 online races and start a new one with all players/viewers on V2.1 (match rules changed). Replace Firebase rules and redeploy GitHub Pages from docs/ for Survey Showdown. 
+- Validated by game-engine, mocked offline, LAN and Firebase tests. Actual device frame-rate, physical casting, live backend and Android installation need device testing.
 
 ## V2.0.0 — Treasure Rush and compact Summit Quiz
 - **Treasure Rush (2 players):** original 8×8 gem matching race. Swipe or tap adjacent gems to make a horizontal/vertical match of 3; matching 4 or more clears a whole line of normal gems. Gravity and chain reactions clear a path for golden treasures to drop through the bottom. Set a target of 1–30 treasures. Fresh randomly generated boards; no starting matches or dead boards. Six theme palettes. Offline vs a computer, with a resumable game and two computer speeds.

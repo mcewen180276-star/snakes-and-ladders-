@@ -19,3 +19,16 @@ body[data-room-game=treasure] .net-play{grid-template-columns:minmax(0,1fr)!impo
 @media(max-width:440px){.rush-stage{padding:8px;gap:7px}.rush-grid{gap:2px;padding:4px}.rush-title h2{font-size:25px}.rush-board-heading{font-size:12px}.rush-tv .rush-grid{gap:1px;padding:3px}.rush-tv .rush-gem{font-size:12px}.rush-tv .rush-exits{font-size:8px}}
 @keyframes rush-fall{from{transform:translateY(-22%) scale(.72);opacity:.5}to{transform:translateY(0) scale(1);opacity:1}}@keyframes rush-shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}@keyframes rush-hint{to{box-shadow:0 0 7px #ffc85b}}@keyframes rush-treasure{to{filter:brightness(1.15);box-shadow:0 0 13px #ffd365}}
 @media(prefers-reduced-motion:reduce){.rush-stage *{animation:none!important;transition:none!important}}
+/* V2.1: colour and silhouette are stable across every theme. Large solid pieces,
+   no translucent shade overlap; persistent cells animate only moving gems. */
+.rush-stage{--g1:#f04b51!important;--g2:#367bf3!important;--g3:#36cf66!important;--g4:#b568f3!important;--g5:#ff9b27!important;--g6:#36d9df!important;gap:7px}
+.rush-title h2{font-size:clamp(23px,4vw,34px);margin:0}.rush-title{gap:1px}.rush-score{padding:5px}.rush-count{font-size:clamp(22px,5vw,34px)}
+.rush-grid{overflow:hidden;background:linear-gradient(135deg,#485b55,#1d2e32);gap:3px;isolation:isolate}
+.rush-cell{background:#14232b;border:1px solid #61727a55;box-shadow:inset 0 1px 2px #0005;overflow:visible}
+.rush-gem{width:89%;height:89%;color:#fff;font-size:clamp(12px,3.3vw,25px);text-shadow:0 1px 2px #0009;background:linear-gradient(145deg,#fff5 0%,transparent 38%,#0003 100%),var(--gem);box-shadow:inset 0 0 0 2px #ffffff38,inset 0 -3px 0 #0003;filter:none;will-change:auto}
+.gem-1{border-radius:50%}.gem-2{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}.gem-3{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}.gem-4{clip-path:polygon(50% 0,65% 29%,100% 34%,75% 61%,81% 100%,50% 80%,19% 100%,25% 61%,0 34%,35% 29%)}.gem-5{border-radius:12%}.gem-6{clip-path:polygon(50% 0,100% 98%,0 98%);padding-top:14%}.gem-7{width:90%;height:90%;border:2px solid #fff4aa;background:radial-gradient(circle at 30% 20%,#fff7bc,#f9dc61 48%,#c68917);color:#593c06;animation:none;box-shadow:0 0 6px #f4d65f;font-size:clamp(17px,5vw,35px)}
+.rush-cell.burst{animation:rush-burst .25s ease-out}.rush-chain{min-height:29px;line-height:1.25;display:grid;place-items:center}.rush-chain.treasure-delivered{background:#e9bf6322;border:1px solid #e9bf6370;border-radius:5px}
+.rush-board-zone{min-width:0}.rush-wait[hidden],.rush-finish[hidden],.rush-foot button[hidden]{display:none!important}
+.rush-tv .rush-gem{font-size:clamp(11px,2vw,23px)}.rush-tv .gem-7{font-size:clamp(13px,3vw,32px)}
+@keyframes rush-burst{0%{background:#ffeda2;box-shadow:0 0 9px #fff3b8}100%{background:#14232b;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.rush-cell.burst{animation:none}}
