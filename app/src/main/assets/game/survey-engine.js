@@ -21,6 +21,6 @@ function apply(old,priv,uid,req){if(!priv||priv.rev!==old.rev||old.status!=='pla
  }
  s.rev++;secret.rev=s.rev;return {state:s,secret}}
 function payload(secret){return {admin:secret,views:Object.fromEntries(secret.players.map(id=>[id,{rev:secret.rev,ready:true}]))}}
-function ai(s,secret,easy=true){if(s.phase==='reveal')return {type:'svnext'};const q=bank[secret.order[s.surveyRound-1]],left=q.answers.filter((_,i)=>!s.revealed?.[i]);if(!left.length||Math.random()<(easy?.35:.18))return {type:'svguess',guess:'Something else'};return {type:'svguess',guess:left[Math.floor(Math.random()*left.length)].text}}
+function ai(s,secret,easy=true,hard=false){if(s.phase==='reveal')return {type:'svnext'};const q=bank[secret.order[s.surveyRound-1]],left=q.answers.filter((_,i)=>!s.revealed?.[i]);if(!left.length||Math.random()<(easy?.35:hard?.06:.18))return {type:'svguess',guess:'Something else'};return {type:'svguess',guess:(hard?left.slice().sort((a,b)=>b.points-a.points)[0]:left[Math.floor(Math.random()*left.length)]).text}}
 const api={start,apply,payload,rounds,find,names,ai};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SurveyEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

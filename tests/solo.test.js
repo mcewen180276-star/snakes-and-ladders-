@@ -26,6 +26,10 @@ for(const kind of ['pontoon','ludo','dominoes','poker','rummy','yacht','flip','s
  if(kind==='quiz'){assert.deepEqual(start.cfg.quiz.topics,['Scotland']);assert.equal(start.cfg.quiz.length,25);assert.equal(start.pair.state.theme,'cosmic');const roll=find(a.nodes.soloGame,n=>n.textContent==='Roll dice'&&!n.disabled);assert(roll);roll.onclick();const q=find(a.nodes.soloGame,n=>n.className==='quiz-question');assert(q);q.children[2].onclick();a.drain()}
  if(kind==='flip'){const b=find(a.nodes.soloGame,n=>n.className.includes('flip-cell legal')&&!n.disabled);assert(b);b.onclick();a.drain()}
  assert(a.state().pair.state.rev>start.pair.state.rev);
- const resume=run(kind,a.storage);assert(!resume.nodes.soloGame.hidden);assert.equal(resume.state().pair.state.rev,a.state().pair.state.rev);if(kind==='quiz'){assert(resume.nodes.soloTopic12.checked);assert.equal(resume.nodes.soloTopic0.checked,false);assert.equal(resume.nodes.soloQuizSize.value,'25')}
+ const beforeLevel=a.state().pair;
+ a.nodes.soloDifficulty.value='hard';a.nodes.soloDifficulty.onchange();
+ assert.equal(a.state().cfg.difficulty,'hard');assert.deepEqual(a.state().pair,beforeLevel,'Changing AI level must not reset the match');
+ const resume=run(kind,a.storage);assert(!resume.nodes.soloGame.hidden);assert.equal(resume.nodes.soloDifficulty.value,'hard');
+ resume.nodes.soloDifficulty.value='casual';resume.nodes.soloDifficulty.onchange();assert.equal(resume.state().cfg.difficulty,'casual');assert.equal(resume.state().pair.state.rev,a.state().pair.state.rev);if(kind==='quiz'){assert(resume.nodes.soloTopic12.checked);assert.equal(resume.nodes.soloTopic0.checked,false);assert.equal(resume.nodes.soloQuizSize.value,'25')}
 }
 console.log('PASS: offline vs computer UI, valid moves, chip carry-over, and persisted games/resume for all nine offline game screens.');

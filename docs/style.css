@@ -21,3 +21,11 @@ dialog{border:1px solid #657757;border-radius:18px;background:linear-gradient(14
 @media(max-width:440px){.game-picker{max-width:88px}.headeractions .network-entry{padding:6px 3px}.headeractions .outline-btn{font-size:10px;padding:6px 5px}}
 
 button[hidden], [hidden]{display:none!important}
+#livePieceStyle{margin-bottom:12px}
+.live-ai-level{pointer-events:auto;display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;color:#ecdaa7;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.live-ai-level select{color:#ffebbb;background:#162923;border:1px solid #b5965d;border-radius:7px;padding:5px 7px;font:inherit;min-width:75px;min-height:34px;max-width:110px;width:auto;cursor:pointer}
+.live-ai-level select:focus-visible{outline:2px solid #f4cc77;outline-offset:2px}
+.solo-tools{align-items:center}
+@media(max-width:480px){.live-ai-level{font-size:11px}.live-ai-level select{min-height:34px}.check-heading-right .small{display:none}.check-heading-right .mode-label{font-size:9px}}
+@media(orientation:landscape) and (max-height:600px){.live-ai-level select{min-height:26px;padding:3px 6px}}
+

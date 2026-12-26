@@ -12,6 +12,6 @@ function apply(old,priv,uid,req){if(!old||old.kind!=='dominoes'||old.status!=='p
  else if(req.type==='dpass'){if(opts.length||h.deck.length)return null;s.passes++;s.log=p.name+' passed.';if(s.passes>=s.players.length)finish(s,h);else s.active=(s.active+1)%s.players.length}
  else return null;return {state:s,secret:h}}
 function payload(secret){const views={};for(const [uid,hand] of Object.entries(secret.hands||{}))views[uid]={rev:secret.rev,tiles:hand};return {admin:secret,views}}
-function ai(s,hand,easy=false){const opts=options(s,hand);if(opts.length)return easy?opts[Math.floor(Math.random()*opts.length)]:opts.sort((a,b)=>tiles[b.tile].reduce((x,y)=>x+y)-tiles[a.tile].reduce((x,y)=>x+y))[0];return {type:s.stock?'drawtile':'dpass'}}
+function ai(s,hand,easy=false,hard=false){const opts=options(s,hand);if(opts.length){if(easy)return opts[Math.floor(Math.random()*opts.length)];const value=m=>{let [a,b]=tiles[m.tile],score=a+b;if(hard){const chain=s.chain||[];let l=chain[0]?.[0],r=chain.at(-1)?.[1];if(!chain.length){l=a;r=b}else if(m.side==='left')l=a===l?b:a;else r=a===r?b:a;score+=hand.filter(id=>id!==m.tile&&tiles[id].some(x=>x===l||x===r)).length*3}return score};return opts.sort((a,b)=>value(b)-value(a))[0]}return {type:s.stock?'drawtile':'dpass'}}
 const api={start,apply,payload,options,tiles,deck,ai};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DominoEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

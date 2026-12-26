@@ -35,7 +35,8 @@ function endTurn(){
 }
 function render(){
  if(!state)return;document.body.dataset.checkTheme=state.theme;
- $('themeText').textContent=themes[state.theme];$('checkMode').textContent=state.mode==='computer'?'VS COMPUTER · '+state.difficulty.toUpperCase():'LOCAL 2 PLAYER';
+ $('themeText').textContent=themes[state.theme];$('checkMode').textContent=state.mode==='computer'?'VS COMPUTER':'LOCAL 2 PLAYER';
+ $('liveDifficultyWrap').hidden=state.mode!=='computer';$('liveDifficulty').value=state.difficulty;
  $('turnPlayer').textContent=state.winner!==null?(state.winner===0?'Draw':name(state.winner)+' wins'):name(state.turn);
  $('moveNumber').textContent='TURN '+state.moves;$('turnCounter').className='check-counter '+(state.turn===1?'player-one':'player-two');
  const legal=state.winner===null?E.legal(state.board,state.turn,state.forced):[],captures=legal.some(m=>m.captures.length),available=new Set(legal.map(m=>m.from)),targets=new Set(legal.filter(m=>m.from===selected).map(m=>m.path[0]));
@@ -85,6 +86,7 @@ function newGame(opts){clearTimeout(aiTimer);aiBusy=false;state=fresh(opts);sele
 function openDialog(id){clearTimeout(aiTimer);$(id).showModal()}
 function closeDialog(id){$(id).close();scheduleAI()}
 function opponentChange(){const local=$('checkOpponent').value==='local';$('checkName2Wrap').hidden=!local;$('checkName2').required=local;$('difficultyWrap').hidden=local}
+$('liveDifficulty').onchange=()=>{if(state.mode!=='computer')return;state.difficulty=$('liveDifficulty').value;save();render();scheduleAI()};
 $('newCheck').onclick=()=>{$('checkOpponent').value=state.mode;$('checkName1').value=state.names[0];$('checkName2').value=state.mode==='local'?state.names[1]:'Player 2';$('checkDifficulty').value=state.difficulty;opponentChange();openDialog('checkSetup')};
 $('checkOpponent').onchange=opponentChange;
 $('checkForm').onsubmit=e=>{e.preventDefault();let mode=$('checkOpponent').value,names=[$('checkName1').value.trim()||'Player 1',mode==='computer'?'Computer':$('checkName2').value.trim()||'Player 2'];$('checkSetup').close();newGame({mode,names,difficulty:$('checkDifficulty').value,theme:state.theme,sound:state.sound,flat:state.flat,flipped:state.flipped,camera:state.camera})};

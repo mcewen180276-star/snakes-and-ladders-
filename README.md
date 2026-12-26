@@ -1,11 +1,24 @@
-# Serpent Summit — Android V2.1.0
-Twelve games with offline computer opponents, Wi-Fi rooms and online multiplayer.
+# Serpent Summit — Android V2.3.0
+Fourteen games with offline computer opponents, Wi-Fi rooms and online multiplayer.
 
-## Install V2.1.0
+## Install V2.3.0
 1. Extract this complete source ZIP into your existing GitHub repository, **mcewen180276-star/snakes-and-ladders-**. Upload/replace files at the repository root. Keep the hidden `.github` folder, `app`, `docs`, Gradle files and `firebase.rules.json`.
 2. Open **Actions → Build Android APK → Run workflow** (a push to main/master also starts a build).
-3. When the run is green, download the Serpent-Summit-V2.1.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
+3. When the run is green, download the Serpent-Summit-V2.3.0 artifact, extract its APK, and install it over your current app. If the APK cannot install as an update, do not immediately uninstall (this can lose saves); check the signing certificate.
 4. The workflow also attempts to publish a GitHub Release. If this step fails, the APK artifact is still available. Give GitHub Actions repository Contents read/write (Settings → Actions → General → Workflow permissions) if necessary.
+
+## V2.3.0 — Tractor counters
+- The Snakes & Ladders board now defaults to original coloured 3D tractor pieces, with visible tyres, bonnet, cab, roof, hubs, exhaust, lights and the active player's highlighted parking ring. Tractors face their direction of travel and turn as the board rotates. Models share one renderer across offline, Wi-Fi, online and TV viewers.
+- All six board themes remain. Choose **Board & counters → Game pieces** (or New game setup) to switch between tractors and the original themed counters. Multiplayer/TV has its own local display switch in the ⋯ menu. This is a local visual preference, not synced room data; tractors are the default for updated viewers.
+- Existing saves, rules, AI levels, app ID, signing and updater remain unchanged. No Firebase rules change. Redeploy docs/ if using the online browser/TV version. VersionCode 15.
+- New renderer tests cover shape geometry, rotation and clustered positions, and offline/network integration. Canvas appearance previewed locally. Android installation and physical TV testing still required.
+
+## V2.2.0 — Visible AI levels
+- Four in a Row / Connect Four and Draughts: change Easy, Normal or Hard next to the board heading without restarting. New Game still offers opponent and difficulty selection. The live selector hides during local two-player games.
+- All other offline computer games now have a persistent selector beside their game settings. Easy, Normal and Hard choose different bot strategies or reaction times; Survey Showdown now also has three levels in computer mode. Treasure Rush and Snakes & Ladders use Slow, Normal and Fast pacing (dice odds are unchanged).
+- Settings apply to the next computer action, preserve the current game and are restored alongside it after closing. Old Casual and Standard saves map to Easy and Normal. Hard mode uses game-specific heuristics, not perfect play.
+- This update changes offline play only. Keep the existing Firebase V2.1 rules, package ID, signing workflow and save keys. VersionCode 14. Upload the complete ZIP to the existing repository; GitHub Actions builds the APK. Updated web assets are also in docs/.
+- The source and automated tests have been checked, but an actual Android device installation/update still needs verification.
 
 ## V2.1.0 — Smoother Treasure Rush and Survey Showdown
 - **Treasure Rush:** clearer silhouettes and stable high-contrast red circles, blue diamonds, green hexagons, purple stars, orange squares and cyan triangles plus gold treasures. All six arena themes remain. Persistent board cells avoid interrupting a swipe when the opponent moves. Fast local match checks and cached predictions avoid repeated cascade computation. Moving/refilled tiles use short falling/slide animations; reduced-motion settings are respected. On a TV both independent boards stay in place.

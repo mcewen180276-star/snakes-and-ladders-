@@ -16,6 +16,7 @@ Object.assign(themes,{
 });
 const themeMeta={jungle:{icon:'🧭',counter:'Explorers'},frost:{icon:'⛄',counter:'Snowmen'},twilight:{icon:'🔮',counter:'Magic crystals'},christmas:{icon:'🎁',counter:'Presents'},space:{icon:'🚀',counter:'Rockets'},desert:{icon:'🏜️',counter:'Pyramids'}};
 let lastRoll=1, liveDraft='jungle';
+let pieceStyle=TractorPieces.preference();
 let theme='jungle', mode='cpu', players=[], current=0, round=1, busy=false, winner=false, sound=true, rollNumber=0, startTime=Date.now(), toastTimer, cpuTimer, gameId=0, logs=[], draftMode='cpu',draftTheme='jungle';
 let yaw=-0.12,pitch=.79,zoom=1,W=0,H=0,DPR=1,scale=1,ox=0,oy=0,dirty=true,tokenTime=0,animFrame=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t;
@@ -169,14 +170,19 @@ function token(p,x,z,y=.09,active=false){
   const points=[[x-.26,y+.09,z-.26],[x+.26,y+.09,z-.26],[x+.26,y+.09,z+.26],[x-.26,y+.09,z+.26]],tip=[x,y+.86,z];let faces=[];for(let i=0;i<4;i++){let j=(i+1)%4;faces.push({points:[points[i],points[j],tip],depth:(worldPoint(points[i]).d+worldPoint(points[j]).d)/2,color:shade(c,.69+i*.16)})}faces.sort((a,b)=>a.depth-b.depth).forEach(f=>poly(f.points,f.color,'#362d2430',.6));let top=at(.86);ellipse(top.x,top.y,r*.12,r*.12,'#ffeaa6');
  }else classicToken(p,x,z,y,active)
 }
-function getTokenPositions(){let groups={};players.forEach((p,i)=>{if(!groups[p.pos])groups[p.pos]=[];groups[p.pos].push(i)});return players.map((p,i)=>{let b=p.render||tile(p.pos),g=groups[p.pos],j=g.indexOf(i),off=g.length>1?.22:0;if(p.render)off=0;let a=j*Math.PI*2/g.length;return {p,i,x:b.x+Math.cos(a)*off,z:b.z+Math.sin(a)*off,y:b.y||.09}})}
+function getTokenPositions(){return TractorPieces.positions(players,tile,pieceStyle)}
+function drawPiece(q){
+ const active=q.i===current&&!winner;
+ if(pieceStyle==='tractor')TractorPieces.draw(ctx,project,scale,q.p,q.x,q.z,q.y,active,q.size,q.heading);
+ else token(q.p,q.x,q.z,q.y,active);
+}
 function draw(){
  if(!W||!H)return;fit();const T=themes[theme];ctx.clearRect(0,0,W,H);background(T);board(T);
  Object.entries(ladders).forEach(([a,b])=>drawLadder(+a,b,T));
  Object.entries(snakes).forEach(([a,b],i)=>drawSnake(+a,b,T.snake[i],i));
  numbers(T);
  foliage(T,true);
- getTokenPositions().sort((a,b)=>raw(a.x,a.y,a.z).d-raw(b.x,b.y,b.z).d).forEach(q=>token(q.p,q.x,q.z,q.y,q.i===current&&!winner));
+ getTokenPositions().sort((a,b)=>raw(a.x,a.y,a.z).d-raw(b.x,b.y,b.z).d).forEach(drawPiece);
 }
 function frame(t){if(dirty||busy){dirty=false;draw()}animFrame=requestAnimationFrame(frame)}requestAnimationFrame(frame);
 let previousRev=-1, motion=0, motionId=0;
@@ -184,10 +190,12 @@ window.NetBoard={
  set(s){if(!s||s.kind!=='snakes'||!s.players||!s.ladders||!s.snakes)return;let oldRev=previousRev;previousRev=s.rev;theme=themes[s.theme]?s.theme:'jungle';ladders=s.ladders;snakes=s.snakes;players=s.players.map(p=>({...p}));current=s.active;winner=s.status==='finished';dirty=true;
   let move=s.lastMove, id=++motionId;busy=false; if(oldRev>=0&&s.rev===oldRev+1&&move&&move.steps){let p=players.find(p=>p.uid===move.uid);if(p){let points=[move.from,...move.steps];if(points[points.length-1]!==move.end)points.push(move.end);if(points.length>1){
     let last=performance.now(), travel=0;busy=true;
-    const animate=t=>{if(id!==motionId)return;travel+=(t-last)/145;last=t;let j=Math.min(points.length-2,Math.floor(travel)),u=Math.min(1,travel-j),a=tile(points[j]),b=tile(points[j+1]);p.render={x:mix(a.x,b.x,u),z:mix(a.z,b.z,u),y:.09+Math.sin(Math.PI*u)*.24};dirty=true;if(travel<points.length-1)requestAnimationFrame(animate);else{delete p.render;busy=false;dirty=true}};requestAnimationFrame(animate);
+    const animate=t=>{if(id!==motionId)return;travel+=(t-last)/145;last=t;let j=Math.min(points.length-2,Math.floor(travel)),u=Math.min(1,travel-j),a=tile(points[j]),b=tile(points[j+1]);p.render={x:mix(a.x,b.x,u),z:mix(a.z,b.z,u),y:.09+Math.sin(Math.PI*u)*.24,heading:TractorPieces.heading(a,b)};dirty=true;if(travel<points.length-1)requestAnimationFrame(animate);else{delete p.render;busy=false;dirty=true}};requestAnimationFrame(animate);
    }}}
  },
  view(action){if(action==='left')yaw-=.16;if(action==='right')yaw+=.16;if(action==='in')zoom=Math.min(1.65,zoom+.12);if(action==='out')zoom=Math.max(.65,zoom-.12);if(action==='reset'){yaw=-.12;pitch=.79;zoom=1}dirty=true;},
+ getPieceStyle(){return pieceStyle},
+ setPieceStyle(value){pieceStyle=TractorPieces.setPreference(value);dirty=true;return pieceStyle},
  refresh(){resize()}
 };
 })();
